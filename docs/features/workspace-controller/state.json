@@ -1,0 +1,32 @@
+{
+  "slug": "workspace-controller",
+  "mode": "standard",
+  "stage": "prd",
+  "review_round": 0,
+  "max_review_rounds": 3,
+  "last_verdict": null,
+  "blast_radius": null,
+  "spec_sha": null,
+  "data_model_sha": null,
+  "manifest": {},
+  "base_branch": "main",
+  "feature_branch": "feat/workspace-controller",
+  "ticket": null,
+  "waived_findings": [],
+  "handoffs": [],
+  "cost_usd": 0,
+  "history": [
+    {
+      "stage": "prd",
+      "at": "2026-11-06T15:57:08Z",
+      "note": "created by splitting workspace-store per docs/roadmaps/workspace.md, approved at the prd gate; carries 20 functional R-ids (R5-R14, R17-R21, R23, R25, R26, R35, R36) plus R27-R34; ticket.md quotes docs/proposal.md verbatim; decisions.md copies the shared terminology and decisions 3,4,6,7,8,9,11"
+    }
+  ],
+  "related": [
+    "docs/roadmaps/workspace.md",
+    "docs/features/workspace-store",
+    "docs/proposal.md",
+    "docs/decisions.md"
+  ],
+  "last_reviewed_files": {}
+}
