@@ -2056,7 +2056,8 @@ Looked for and not found:
 
 ## Review round 1 (2026-12-19, HEAD 7e2c226, working tree hash 484fad9ebeb21583424eb79663b56d5a755e9c9b)
 VERDICT: CHANGES_REQUESTED
-Tree: bb28c427e097e309df10bebd23c0a1a45837f263 (computed by running tree-hash.sh's own `git add -A` + `git write-tree` steps by hand: the script exits 1 on this tree because its `:(exclude)` pathspecs name the gitignored `agent-runs.log`/`agent-runs.jsonl`, which makes `git add` exit 1 with "paths are ignored" although the index is written; the script itself was not edited, it is protected config)
+Tree: bb28c427e097e309df10bebd23c0a1a45837f263
+(computed by running tree-hash.sh's own `git add -A` + `git write-tree` steps by hand: the script exits 1 on this tree because its `:(exclude)` pathspecs name the gitignored `agent-runs.log`/`agent-runs.jsonl`, which makes `git add` exit 1 with "paths are ignored" although the index is written; the script itself was not edited, it is protected config)
 Stopping criterion for next round: a blocker or major (including R1-1 or R1-2 unfixed and unwaived). Minors and nits alone do not justify another round.
 
 ### Checks run
@@ -2136,7 +2137,8 @@ None (first code-review round; earlier sections of this log are requirements-ana
 
 ## Review round 2 (2026-12-19, HEAD 7e2c226, working tree hash 544dde73e4b0c22b70762ea0297815eb2dd56fd2)
 VERDICT: APPROVE
-Tree: 5a291da480e112008c1d3a7912bd49921cb59aed (`tree-hash.sh` exits 1 on this tree for the same reason recorded in round 1: its `:(exclude)` pathspecs name the gitignored `agent-runs.log`/`agent-runs.jsonl`, so `git add` exits 1 with "paths are ignored". The hash is the script's own `git add -A` + `git write-tree` steps run by hand against a temporary `GIT_INDEX_FILE` in the scratchpad; the real index was not touched)
+Tree: 5a291da480e112008c1d3a7912bd49921cb59aed
+(`tree-hash.sh` exits 1 on this tree for the same reason recorded in round 1: its `:(exclude)` pathspecs name the gitignored `agent-runs.log`/`agent-runs.jsonl`, so `git add` exits 1 with "paths are ignored". The hash is the script's own `git add -A` + `git write-tree` steps run by hand against a temporary `GIT_INDEX_FILE` in the scratchpad; the real index was not touched)
 Stopping criterion for next round: none needed. A new blocker or major would justify one; the remaining minors do not.
 
 ### Checks run

@@ -1,6 +1,7 @@
 # QA report: workspace-store (2026-12-19, commit 9760a78 plus uncommitted working tree)
 QA: PASS
-Tree: e54449a38f98423e8c2524a4099cff7ab81ab991 (computed by the tree-hash.sh recipe with the `docs/features` exclude only; the script itself exits 1 because `git add` refuses its excluded path `docs/pipeline/agent-runs.log`, which is gitignored. See Defects QA-1.)
+Tree: 5a291da480e112008c1d3a7912bd49921cb59aed
+(computed by the tree-hash.sh recipe with the `docs/features` exclude only; the script itself exits 1 because `git add` refuses its excluded path `docs/pipeline/agent-runs.log`, which is gitignored. See Defects QA-1.)
 
 Driven through the public surface (`positronic_mind.workspace`: Store, register_schema, register_module, write, engine_write, record, candidates, modules) by a scratch script in the scratchpad, since deleted from the repo's concern (never in the repo). No new files in `git status --short`.
 
