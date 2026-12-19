@@ -1,7 +1,7 @@
 {
   "slug": "workspace-store",
   "mode": "standard",
-  "stage": "review",
+  "stage": "pr",
   "review_round": 2,
   "max_review_rounds": 3,
   "last_verdict": "APPROVE",
@@ -96,6 +96,16 @@
       "stage": "review",
       "at": "2026-12-19T20:07:23Z",
       "note": "round 1 CHANGES_REQUESTED (2 major, 6 minor): R1-1 fixed by a test-writer regression case (no source change), R1-2 waived by operator; round 2 APPROVE (0 blocker, 0 major, 6 minor carried as follow-ups). Tree 5a291da4. Round-1 reviewer staged files via git add -A; orchestrator unstaged (git reset), logged in RULE-CANDIDATES.md"
+    },
+    {
+      "stage": "qa",
+      "at": "2026-12-19T22:26:47Z",
+      "note": "qa started on commit 9760a78 (store.py, __init__.py, tests match last_reviewed_files hashes); no untracked files; subagent-log.sh change not in the commit, still in working tree"
+    },
+    {
+      "stage": "pr",
+      "at": "2026-12-19T22:35:00Z",
+      "note": "QA: PASS on 9760a78, all R-ids; 2 minor defects (QA-1 tree-hash.sh exits 1, QA-2 = R1-6). pr-body.md written; PR, commit and merge are the operator's"
     }
   ],
   "related": [
