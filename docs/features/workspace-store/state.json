@@ -1,7 +1,7 @@
 {
   "slug": "workspace-store",
   "mode": "standard",
-  "stage": "pr",
+  "stage": "done",
   "review_round": 3,
   "max_review_rounds": 3,
   "last_verdict": "APPROVE",
@@ -126,6 +126,11 @@
       "stage": "pr",
       "at": "2026-12-19T23:02:21Z",
       "note": "QA: PASS rerun, all R-ids; 2 minors (QA-1 = R1-6, QA-2 register_module accepts non-str). qa-report Tree line NOT COMPUTED: guard-git hook denied tree-hash.sh to the qa-engineer; operator to fill it. pr-body.md notes updated for round 3"
+    },
+    {
+      "stage": "done",
+      "at": "2026-12-20T18:56:53Z",
+      "note": "PR 1 merged 2026-12-20T01:50:52Z (4d61ee3). /retro run: 5 proposals; operator accepted 1, 2a, 3, 4, 5 and a reviewer/QA-only variant of 2b, to be applied in sdlc-pipeline-public, not here"
     }
   ],
   "related": [

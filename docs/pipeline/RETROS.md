@@ -1,0 +1,3 @@
+# Retros
+
+- 2026-12-20 workspace-store: review rounds 3 (round 3 forced by a CI change after approval), analyst rounds 8 across 4 handoff invocations, QA runs 2; proposals accepted: 1 (clean tree before implement, re-review after late edits), 2a (reviewer never writes the real index), 2b (deny `git add` without `GIT_INDEX_FILE` for reviewer and QA roles; changed from the proposal, which covered all agents), 3 (one test per rejection cause), 4 (CI config edit severity), 5 (no counts in prose, quoted values, analyst pass on late PRD edits). Applied in sdlc-pipeline-public, not in this repo's installed copy.
