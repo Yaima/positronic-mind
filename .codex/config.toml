@@ -1,0 +1,4 @@
+# sdlc-pipeline: AGENTS.md (repo facts plus the generated pipeline block) can pass the 32 KiB default.
+project_doc_max_bytes = 131072
+# Agents edit the working tree and never commit; the guards in .codex/hooks.json enforce the rest.
+sandbox_mode = "workspace-write"

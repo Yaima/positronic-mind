@@ -1,0 +1,24 @@
+{
+  "version": 1,
+  "hooks": {
+    "preToolUse": [
+      {
+        "type": "command",
+        "bash": "bash .claude/hooks/guard-git.sh",
+        "timeoutSec": 30
+      },
+      {
+        "type": "command",
+        "bash": "bash .claude/hooks/guard-paths.sh tests-readonly",
+        "timeoutSec": 30
+      }
+    ],
+    "subagentStop": [
+      {
+        "type": "command",
+        "bash": "bash .claude/hooks/evidence-gate.sh",
+        "timeoutSec": 60
+      }
+    ]
+  }
+}
