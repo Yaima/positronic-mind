@@ -1,0 +1,34 @@
+{
+  "context": {
+    "fileName": [
+      "AGENTS.md",
+      "GEMINI.md"
+    ]
+  },
+  "hooks": {
+    "BeforeTool": [
+      {
+        "matcher": "run_shell_command",
+        "hooks": [
+          {
+            "name": "sdlc-guard-git",
+            "type": "command",
+            "command": "$GEMINI_PROJECT_DIR/.claude/hooks/gemini-bridge.sh guard-git",
+            "timeout": 10000
+          }
+        ]
+      },
+      {
+        "matcher": "write_file|replace",
+        "hooks": [
+          {
+            "name": "sdlc-guard-paths",
+            "type": "command",
+            "command": "$GEMINI_PROJECT_DIR/.claude/hooks/gemini-bridge.sh guard-paths tests-readonly",
+            "timeout": 10000
+          }
+        ]
+      }
+    ]
+  }
+}
