@@ -1,25 +1,27 @@
 
-# Codebase map (generated 2026-10-29, rerun 2026-11-02, commit none — `git log` exits 128, "branch 'main' does not have any commits yet")
+# Codebase map (generated 2026-10-29, rerun 2026-12-19, commit 7e2c226 plus uncommitted work)
 
 Phase 0 skeleton. Nine Python files totalling 13 lines of code: one version constant, seven
-package docstrings, one test. Everything else on disk is the SDLC pipeline (93 `.md` files,
-11 `.sh` hooks) and the design documents. `docs/proposal.md` is the design intent; this file
-records only what exists.
+package docstrings, one test. Everything else on disk is the SDLC pipeline (93 tracked `.md`
+files, 11 `.sh` hooks), the design documents, and two feature folders still at the `prd` stage
+that are **untracked** (`git status` → `?? docs/features/workspace-controller/`,
+`?? docs/features/workspace-store/`, `?? docs/roadmaps/`). `docs/proposal.md` is the design
+intent; this file records only what exists.
 
 ## Commands (from `docs/pipeline/pipeline.json`, verified against `pyproject.toml`)
 
 Run from the repo root with the venv active (`source .venv/bin/activate`). Nothing else needs
-to be running — no DB, no services.
+to be running: no DB, no services.
 
-| purpose | command | verified |
+| purpose | command | verified 2026-12-19 |
 |---|---|---|
 | test | `python -m pytest -q` | exit 0, 1 passed |
 | one test file | `python -m pytest -q {file}` | exit 0 on `tests/test_package.py` |
 | lint | `python -m ruff check src tests` | exit 0, all checks passed |
 | typecheck | `python -m mypy` | exit 0, 8 source files |
 | format | `python -m ruff format src tests` | not run (writes files) |
-| security | `python -m pip_audit` | exit 0, no known vulnerabilities |
-| coverage | none (`coverage_cmd: ""`) | — |
+| security | `python -m pip_audit` | exit 0 after the filelock fix (see Known gaps 1) |
+| coverage | none (`coverage_cmd: ""`) | n/a |
 
 Setup: `python -m venv .venv && source .venv/bin/activate && pip install -e ".[dev]"`
 (`pyproject.toml:16` dev extra = pytest>=8, ruff>=0.6, mypy>=1.10, pip-audit>=2.7).
@@ -30,24 +32,24 @@ Setup: `python -m venv .venv && source .venv/bin/activate && pip install -e ".[d
 src/positronic_mind/   7 subpackages, docstring-only (13 LOC total)
 tests/                 1 file, flat
 docs/
-  proposal.md          design (341+ lines, 17 sections)
+  proposal.md          design (17 sections)
   research-review.md   evidence base
-  decisions.md         decision log
+  decisions.md         decision log (10 rows, last 2026-10-29)
   pipeline/            SDLC machinery: rules, roles, stages, templates, enforcement
-  features/            per-feature dirs (empty: .gitkeep only)
+  features/            workspace-store/, workspace-controller/ (untracked, both stage prd)
+  roadmaps/            workspace.md, the store/controller split (untracked)
   history/ethand-2024/ prior-art notes from an earlier project
   start/, experiments/ onboarding and experiment docs
 eval/suite/            50-task baseline (empty: .gitkeep only)
 eval/experiments/      experiment runs (empty: .gitkeep only)
 values/values.example.md  fictional sample ledger
-scripts/               empty (.gitkeep only)
 .claude/ .agents/      12 stage skills, 9 role agents, 8 hooks
 ```
 
 ## Layers (dir → purpose → example file)
 
 One subpackage per architectural layer from `docs/proposal.md`. All seven are
-docstring-only placeholders — no classes, functions, or types exist yet.
+docstring-only placeholders: no classes, functions, or types exist yet.
 
 | dir | purpose | file |
 |---|---|---|
@@ -70,13 +72,13 @@ anywhere under `src/`. The only importable symbol is
 ## Tests (framework, layout, run one file, examples)
 
 - Framework: pytest (`pyproject.toml:16`), `testpaths = ["tests"]` (`pyproject.toml:31-32`).
-- Layout: flat. `tests/` holds one file and no subdirectories — it does not yet mirror `src/`.
+- Layout: flat. `tests/` holds one file and no subdirectories; it does not yet mirror `src/`.
 - Naming: `test_*.py`, bare `def test_*() -> None` functions. Return annotations are required
   (mypy strict, `pyproject.toml:27`).
 - Fixtures: none. No `conftest.py` exists anywhere in the repo.
 - Run one file: `python -m pytest -q tests/test_package.py`.
 - Examples: `tests/test_package.py:4` (the only test). No second test file exists to cite.
-- `test_globs` in `pipeline.json:10-15` still lists four layouts; only `**/test_*.py` and
+- `test_globs` in `pipeline.json:10-15` lists four layouts; only `**/test_*.py` and
   `**/tests/**` match anything on disk.
 
 ## Conventions (pattern → example file:line)
@@ -94,98 +96,82 @@ anywhere under `src/`. The only importable symbol is
 | Reviewer cannot read implementer fix notes | `.claude/hooks/guard-reviewer-inputs.sh:2` |
 | CI gate keys on `Feature: <slug>` in PR body | `.github/workflows/sdlc-check.yml:21-23` |
 
-Error handling, logging, DI, validation, and auth patterns: **none exist yet** — there is no
-code to establish them. The first feature to add real code sets them.
+Error handling, logging, DI, validation, and auth patterns: **none exist yet**; there is no
+code to establish them. `workspace-store` will set the first ones (its PRD defines one shared
+rejection exception type, R43, and an injected clock, R40).
 
 ## Data model (schema/migrations location)
 
 No schema files, no migrations directory, no ORM. `dependencies = []`
 (`pyproject.toml:13`). Nothing is persisted.
 
-Designed but unbuilt, in `docs/proposal.md`:
-- Semantic memory: typed property graph + vector store (`docs/proposal.md:97`). Entity types
-  from schema.org (Person, Organization, Place, Event, CreativeWork) plus custom Value,
-  Policy, Preference, Commitment, Episode. Provenance as derived-from edges; contradictions
-  versioned, never overwritten.
-- Workspace message fields: `source`, `content`, `confidence`, `salience`, `timestamp`
-  (`docs/proposal.md:95`).
-- Value representation: principle (source of truth) + zero or more derived rules
-  (`docs/proposal.md:108`). The LLM check may only make a decision stricter
-  (`docs/proposal.md:127`).
+Designed but unbuilt:
+- Workspace message: `source`, `content`, `confidence`, `salience`, `timestamp`
+  (`docs/proposal.md:95`); refined in `docs/features/workspace-store/prd.md` (R4, R24, R40, R44:
+  three caller-supplied payload fields plus store-set `source` and `timestamp`).
+- Semantic memory: typed property graph with schema.org types plus custom Value, Policy,
+  Preference, Commitment, Episode; derived-from edges; contradictions versioned
+  (`docs/proposal.md:97`).
+- Value representation: principle plus derived rules; the LLM check may only make a decision
+  stricter (`docs/proposal.md:108`, `:127`).
 - `.gitignore:5-11` reserves `memory/episodes/`, `memory/graph/`, `trace/`, `*.db`,
-  `*.sqlite` for the store when it lands.
+  `*.sqlite` for the stores when they land.
 
 ## External boundaries
 
-None in code. Zero runtime dependencies; no HTTP client, queue, or SDK imported anywhere
-under `src/`.
+None in code. Zero runtime dependencies; no HTTP client, queue, or SDK imported under `src/`.
 
 Boundaries the pipeline itself crosses:
-- GitHub: `origin → https://github.com/Yaima/positronic-mind.git`, PRs via `gh`
-  (`pipeline.json:57`), gate in `.github/workflows/sdlc-check.yml`.
+- GitHub: `origin → github.com/Yaima/positronic-mind`, `main` only, at `7e2c226`
+  (`git ls-remote origin`); PRs via `gh` (`pipeline.json:57`); gate in
+  `.github/workflows/sdlc-check.yml`.
 - PyPI: `pip-audit` queries it (`pipeline.json:7`).
 
-Planned (`docs/proposal.md:293`): local open-weight models via llama.cpp or Ollama, and a
+Planned (`docs/proposal.md:293`): local open-weight models via llama.cpp, and a
 robots.txt-honoring web reader. Neither exists.
 
 ## Known gaps (things looked for and not found)
 
-Rerun 2026-11-02. Resolved since the 2026-10-29 run and dropped from this list: the
-`pip_audit` failure (fixed in both places — see below), the `board/serve.py` reference in
-`subagent-log.sh`, and three Repo-facts lines in the project instructions (`tests/` flat,
-`eval/suite/` and `eval/experiments/` reserved-but-empty) which now match disk.
+Rerun 2026-12-19. Dropped since the 2026-11-03 run: "no feature exists" (two now do).
 
 **Verified failures**
 
-1. **Python version split — open.** Tests execute on **3.14.5** (`.venv/bin/python`; the only
-   interpreter installed, `/opt/homebrew/bin/python3.14`), while ruff `target-version = "py311"`
-   (`pyproject.toml:23`), mypy `python_version = "3.11"` (`pyproject.toml:26`), and CI
-   `python-version: "3.11"` (`.github/workflows/sdlc-check.yml:14`) all pin 3.11. Linting
-   against the 3.11 floor is correct for a library declaring `requires-python = ">=3.11"`
-   (`pyproject.toml:10`) — it catches 3.12+-only syntax a 3.11 user would hit. The real gap is
-   coverage: CI exercises only 3.11 and the developer only 3.14, so neither environment tests
-   the other. **Decided 2026-11-02:** add a CI matrix over `["3.11", "3.14"]` with
-   `fail-fast: false`, leaving `requires-python` and the ruff/mypy pins on the 3.11 floor.
-   `.github/**` is protected config (`pipeline.json:17`), so a person applies it; the ready
-   file is in the session scratchpad as `sdlc-check.proposed.yml` (YAML-validated, 4 steps,
-   matrix `["3.11", "3.14"]`). Side effect to accept: `check-feature.sh --run` then executes
-   once per interpreter, so the feature-report binding check runs twice per PR. This gap stays
-   open until the workflow file carries the matrix.
-2. **Zero commits — open.** `git log` exits 128 ("branch 'main' does not have any commits
-   yet"); `git ls-files` returns 0 files; the whole tree is untracked. The GitHub remote
-   `Yaima/positronic-mind` is likewise empty (`gh repo view --json isEmpty` → `true`,
-   `defaultBranchRef.name` → `""`, `git ls-remote --heads origin` → no output), so there are
-   no CI runs yet (`gh run list` → empty). Consequences: git rules that diff against
-   `base_branch: "main"` (`pipeline.json:48`) have no baseline; the `sdlc-check` gate has never
-   executed; `/estimate` has no history to calibrate on. Commit and push are human actions
-   (`commit_mode: human`, `pipeline.json:58`).
-
-**Fixed, recorded for the next rerun**
-
-3. `security_cmd` now passes. `python -m pip_audit` exits **0** ("No known vulnerabilities
-   found"). On 2026-10-29 it exited 1 on four vulns in the venv's own pip 26.1.1
-   (PYSEC-2026-196, PYSEC-2026-3721). Fixed in both places it runs: the venv was upgraded to
-   pip 26.3, and CI now does `python -m pip install -U pip` before the editable install
-   (`.github/workflows/sdlc-check.yml:17`). It still skips `positronic-mind` itself as not
-   found on PyPI, which is expected for an unpublished package and not a failure.
+1. **`security_cmd` failed: fixed 2026-12-19.** `python -m pip_audit` exited 1 on 30 CVEs in
+   `filelock 4.2.4`, an orphan in the venv (`Required-by:` empty; not in `pyproject.toml:13,16`).
+   Upgraded to 4.7.0; the audit now exits 0. It is a local venv fix only: a fresh venv may pull
+   a vulnerable filelock again, and CI installs its own.
+2. **Python version split: open.** Tests run on 3.14.5 (`.venv`); ruff, mypy, and CI pin 3.11
+   (`pyproject.toml:23,26`, `.github/workflows/sdlc-check.yml:14`). Decided 2026-11-02: add a
+   CI matrix over `["3.11", "3.14"]` with `fail-fast: false`. Not applied; the workflow still
+   has one `python-version`. `.github/**` is protected config, so a person applies it.
+3. **`main` is unprotected on the server: open.** `gh api .../rulesets` → `[]`;
+   `branches/main/protection` → 404 "Branch not protected", on a public repo.
+   `docs/pipeline/enforcement/pre-commit:20-21` delegates people-control to that protection.
+   `sdlc-check` triggers only on `pull_request` (`sdlc-check.yml:5`); `gh run list` is empty.
+4. **No path for config-only changes: open.** `check-feature.sh:10` exits 1 without
+   `docs/features/<slug>/`, and `sdlc-check.yml:22-23` exits 1 without `Feature: <slug>` in the
+   PR body. A CI-, hook-, or config-only PR cannot pass without a fabricated feature folder.
+5. **Role logging mostly unresolved: open, fix pending.** `docs/pipeline/agent-runs.log`
+   (gitignored, `.gitignore:40`) has 92 lines: 78 `agent=unknown`, 12 `requirements-analyst`,
+   2 `product-manager`. The uncommitted diff to `.claude/hooks/subagent-log.sh` changes the
+   transcript scan from `head -c 20000` to `head -n 40` and logs `raw_agent_type` whenever
+   `agent_type` is empty; whether it lowers the unknown count is unverified until a subagent
+   runs with it.
+6. **Feature work is uncommitted.** Both feature folders and the roadmap (Nov 3–9 history in
+   each `state.json`) exist only in this working tree. `origin/main` does not contain them.
 
 **Project instructions vs. disk**
 
-No disagreements. Every Repo-facts line checks out against disk: stack and src-layout
+No disagreements. Every Repo-facts line in `AGENTS.md` checks out: stack and src-layout
 (`pyproject.toml:10,18-19`); pytest / ruff / mypy strict (`pyproject.toml:16,21,27`); no DB,
-queues, or API layer (`pyproject.toml:13` — `dependencies = []`); one subpackage per layer (all
-seven present under `src/positronic_mind/`); `tests/` flat with one file
-(`tests/test_package.py`); `eval/suite/` and `eval/experiments/` holding only `.gitkeep`;
-`values.example.md` present and `values.md` gitignored (`.gitignore:2`); proposal,
-research-review, and decisions all present under `docs/`; no entry point; base branch main with
-PRs via gh (`pipeline.json:48,57`).
+queues, or API layer (`pyproject.toml:13`); seven subpackages present; `tests/` flat with one
+file; `eval/suite/` and `eval/experiments/` `.gitkeep` only; `values.md` gitignored
+(`.gitignore:2`); no entry point; base branch main, PRs via gh (`pipeline.json:48,57`).
 
 **Not found / unmeasurable**
 
-- `docs/pipeline/pipeline.json` still matches `pyproject.toml` on every command — no config
-  change to propose. `coverage_cmd` and `min_coverage_percent: 0` are deliberately unset.
-- No feature exists in `docs/features/` (`.gitkeep` only), so there is no `state.json` to read
-  and no calibration data for `/estimate`.
-- `docs/pipeline/agent-runs.log` holds a single `event=stop agent=unknown` line from
-  2026-10-30; `agent=unknown` means the hook could not resolve a role name for that run.
-- No `conftest.py`, no fixtures, no CHANGELOG, no Makefile, no Dockerfile, no `board/`.
+- `pipeline.json` commands match `pyproject.toml`: no config change to propose.
+  `coverage_cmd` and `min_coverage_percent: 0` are deliberately unset.
+- No feature has passed `prd`, so `/estimate` has no shipped history to calibrate on and
+  `architect`, `test-writer`, `implementer`, `code-reviewer`, `qa-engineer` have never run here.
+- No `conftest.py`, fixtures, CHANGELOG, Makefile, or Dockerfile.
