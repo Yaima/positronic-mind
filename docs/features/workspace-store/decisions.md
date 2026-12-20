@@ -790,3 +790,8 @@ change, R47's addition, R50's depth clause or R51.
 Question: How to handle R1-2 (major): the diff includes an unrelated change to protected config `.claude/hooks/subagent-log.sh` that the ticket does not ask for — separate commit, stash, or waive for this feature?
 Answer (verbatim): "R1-2: waived. The subagent-log.sh change can go in the same commit as this feature."
 Interpretation: R1-2 is waived and recorded in `state.json.waived_findings`. The hook change (role-name detection in the subagent log, already in the working tree before this feature's implement stage) stays in this feature's diff and may ship in the same commit. Round 2 runs with it present.
+
+## Gate: review, reopen after pr (2026-12-19T22:58:57Z, by Yaima Valdivia)
+Question: Set the stage back from pr to review and run review round 3 (the last of max_review_rounds 3)?
+Answer (verbatim): "Yes, set the stage back to review. PR 1 is already open and CI fails on the tree hash."
+Interpretation: Stage set to review; code-reviewer round 3 runs against the current tree (bf0a394d, which differs from the approved 5a291da4 only by the setuptools change in .github/workflows/sdlc-check.yml), then /qa reruns so both Tree lines match CI.

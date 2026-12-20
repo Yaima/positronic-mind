@@ -2,7 +2,7 @@
   "slug": "workspace-store",
   "mode": "standard",
   "stage": "pr",
-  "review_round": 2,
+  "review_round": 3,
   "max_review_rounds": 3,
   "last_verdict": "APPROVE",
   "blast_radius": "low",
@@ -106,6 +106,26 @@
       "stage": "pr",
       "at": "2026-12-19T22:35:00Z",
       "note": "QA: PASS on 9760a78, all R-ids; 2 minor defects (QA-1 tree-hash.sh exits 1, QA-2 = R1-6). pr-body.md written; PR, commit and merge are the operator's"
+    },
+    {
+      "stage": "review",
+      "at": "2026-12-19T22:58:57Z",
+      "note": "stage set back from pr to review at operator request: PR 1 CI (sdlc) failed, review-log/qa-report Tree 5a291da4 != CI tree bf0a394d. Verified the only difference is .github/workflows/sdlc-check.yml from commit 1d7c728 (setuptools upgrade): swapping its 9760a78 blob into a temp index reproduces 5a291da4. src/ and tests/ unchanged since 9760a78. Round 3 of 3 follows, then QA rerun"
+    },
+    {
+      "stage": "review",
+      "at": "2026-12-19T23:00:31Z",
+      "note": "round 3 APPROVE (0 blocker, 0 major, 1 new minor R3-1: CI setuptools upgrade outside the ticket, not waived; R1-3..R1-8 carried). Tree bf0a394d matches CI. /qa next"
+    },
+    {
+      "stage": "qa",
+      "at": "2026-12-19T23:00:52Z",
+      "note": "qa rerun after review round 3 (tree bf0a394d); no untracked files"
+    },
+    {
+      "stage": "pr",
+      "at": "2026-12-19T23:02:21Z",
+      "note": "QA: PASS rerun, all R-ids; 2 minors (QA-1 = R1-6, QA-2 register_module accepts non-str). qa-report Tree line NOT COMPUTED: guard-git hook denied tree-hash.sh to the qa-engineer; operator to fill it. pr-body.md notes updated for round 3"
     }
   ],
   "related": [
@@ -119,6 +139,7 @@
     "src/positronic_mind/workspace/store.py": "9d19fe30015e94ed0f9df155cd0ea2c4cae91d09",
     "src/positronic_mind/workspace/__init__.py": "f6af25d37ca9364b121d681e73f5b862a1cba945",
     "tests/test_workspace_store.py": "8b51b14a8920cf8521df0bab0bff5c3668b28db6",
-    ".claude/hooks/subagent-log.sh": "53270b7cf34ddb1582e2d64855953a3378d70cf0"
+    ".claude/hooks/subagent-log.sh": "53270b7cf34ddb1582e2d64855953a3378d70cf0",
+    ".github/workflows/sdlc-check.yml": "dea06467f1e9956b8a62780df5edbcd78691fb62"
   }
 }

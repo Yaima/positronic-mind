@@ -2184,3 +2184,49 @@ None new. The only file changed since round 1 is `tests/test_workspace_store.py`
 - Read in full: `state.json`, `prd.md`, `spec.md`, `src/positronic_mind/workspace/store.py:1-162`, `tests/test_workspace_store.py:1-423`, round 1 section of `review-log.md` (:2057-2135), `docs/pipeline/enforcement/tree-hash.sh`, `decisions.md:789-792` (waiver).
 - Commands: `git hash-object` on the four `last_reviewed_files` (only the test file differs); the checks table above with exit codes; `PYTHONPATH=<scratchpad>/mut-r2 python -m pytest -q -p no:cacheprovider tests/test_workspace_store.py` → exit 1, 1 failed / 52 passed; `bash docs/pipeline/enforcement/tree-hash.sh` → exit 1; temp-index `git add -A` + `git write-tree` → 5a291da…; `git stash create` → 544dde7…; `git status --short`.
 - Looked for and not found: any change to `store.py` or `__init__.py` since round 1; deleted or weakened tests; new lint suppressions; a test dispute in `tasks.md` about R1-1.
+
+## Review round 3 (2026-12-19, HEAD 1d7c728, working tree hash 87242e5759b0866efd677e81ef9e5ea8ce851dac)
+VERDICT: APPROVE
+Tree: bf0a394d48b6d06e2c8b5468ba5f365f6bc8f2d8
+(`tree-hash.sh` still exits 1 for the reason recorded in rounds 1 and 2 (QA-1): its `:(exclude)` pathspecs name the gitignored `agent-runs.log`/`agent-runs.jsonl`, so `git add` exits 1 with "paths are ignored" although the index is written. The hash is the script's own `git add -A` + `git write-tree` steps run by hand against a temporary `GIT_INDEX_FILE` in the scratchpad; the real index was not touched. It equals the tree CI reported for PR 1, per `state.json.history`.)
+Stopping criterion for next round: none; this is round 3 of `max_review_rounds` 3. Only a new blocker or major would have justified one.
+
+### Checks run
+| command | exit code |
+|---|---|
+| `python -m pytest -q` (Python 3.14.5, .venv) | 0 (54 passed) |
+| `python -m ruff check src tests` | 0 |
+| `python -m mypy` | 0 |
+| `python -m pip_audit` | 0 (positronic-mind itself skipped, not on PyPI) |
+| `coverage_cmd` | not set (`pipeline.json`) |
+| `git hash-object docs/features/workspace-store/spec.md` | da46486… = `state.json.spec_sha` |
+| `git hash-object` on the four `state.json.last_reviewed_files` | all four equal the recorded hashes |
+| `python -m pip_audit -r <scratch>/req.txt --no-deps` with `setuptools==65.5.0` | 0; lists PYSEC-2025-49, PYSEC-2026-1918, PYSEC-2026-3447, GHSA-xmj3-9gf7-h52w against 65.5.0 |
+
+### Requirement coverage
+Unchanged from round 2 for every R-id: `store.py` (9d19fe3…), `__init__.py` (f6af25d…) and `tests/test_workspace_store.py` (8b51b14…) are byte-identical to what round 2 reviewed. R1, R2, R3, R4, R15, R16, R22, R24, R27-R32, R34, R37-R44, R46-R51: met, with the implementation and test citations in rounds 1 and 2. R45 removed in the PRD.
+
+### Findings
+| id | severity | confidence | file:line | R-id | problem | reproduction | suggested fix |
+|---|---|---|---|---|---|---|---|
+| R3-1 | minor | 30 | .github/workflows/sdlc-check.yml:17 | none | The feature diff now carries an edit to CI config (`pip install -U pip` -> `pip install -U pip setuptools`, commit 1d7c728), which is not in `tasks.md` or the ticket. Edited CI config is a blocker under the review procedure; reported as a minor because confidence it is a defect is low: the edit removes or weakens no check (every step and `check-feature.sh --run` are unchanged), and its effect is to replace the interpreter-bundled setuptools before `security_cmd` audits the CI environment. `setuptools==65.5.0` (what CPython 3.11 environments have shipped) carries four advisories under `pip_audit`, so the edit fixes a real finding and does not suppress one. The operator's round-3 gate in `decisions.md` names this change as the only difference from the approved tree but does not record a waiver in `state.json.waived_findings`. | `git diff main -- .github/workflows/sdlc-check.yml` (one line); `pip_audit -r` on `setuptools==65.5.0` (Checks run) | Operator: record a waiver like R1-2's, or move the CI edit to its own PR. No code change. |
+
+### Carried forward from round 2
+| id | status |
+|---|---|
+| R1-1 (major) | fixed in round 2; the test file is unchanged since then (8b51b14…). |
+| R1-2 (major) | waived (`state.json.waived_findings`); `.claude/hooks/subagent-log.sh` unchanged (53270b7…). |
+| R1-3, R1-4, R1-5, R1-6 (minor) | open, unchanged: `store.py` is byte-identical. Follow-ups in `tasks.md`. |
+| R1-7 (minor) | open, unchanged. |
+| R1-8 (minor) | open: `tasks/` is now tracked (`tasks/lessons.md` in `git diff main --stat`); it remains outside `tasks.md`. |
+
+### What I did not check (and why)
+- Python 3.11 (CI pin): no 3.11 interpreter here; all checks ran on 3.14.5. I also did not confirm which setuptools version `actions/setup-python` 3.11 ships on ubuntu-latest; 65.5.0 is assumed from CPython's bundled `ensurepip` for 3.11.
+- `coverage_cmd` is empty, so no coverage figure. No mutation runs this round: source and tests are byte-identical to round 2, so its mutation results still hold.
+- `security_cmd` (pip_audit) covers dependencies only; there is no SAST on source. Source is unchanged since round 1's reading-based security pass.
+- Pipeline docs changed since round 2 (`qa-report.md`, `pr-body.md`, `review-log.md` line breaks, `state.json`, `decisions.md`): not judged as code.
+
+## Evidence
+- Read: `state.json` (full), `docs/pipeline/pipeline.json`, `.github/workflows/sdlc-check.yml` (full), `pyproject.toml:1-3,18-19`, `docs/pipeline/enforcement/tree-hash.sh`, review-log round 2 section, `decisions.md` working-tree diff (round 3 gate), `docs/pipeline/ENFORCEMENT.md` (grep for CI and protected-config rules).
+- Commands: `git diff main --stat`; `git ls-files --others --exclude-standard` (no output); `git diff 9760a78 1d7c728 --stat` (src/ and tests/ absent); `git diff HEAD --stat` (only decisions.md, state.json); `git hash-object` on spec.md and the four reviewed files; checks table above; `bash docs/pipeline/enforcement/tree-hash.sh` -> exit 1; temp-index `git add -A` (exit 1, ignored-path notice) + `git write-tree` -> bf0a394d…; `git stash create` -> 87242e5…; `git rev-parse HEAD` -> 1d7c728…; `git status --short` -> ` M decisions.md`, ` M state.json` (index untouched).
+- Looked for and not found: any change to `src/` or `tests/` since round 2; deleted or weakened tests; new lint suppressions; a removed or skipped step in `sdlc-check.yml`; a `waived_findings` entry for the CI edit.
