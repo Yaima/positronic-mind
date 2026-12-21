@@ -1,14 +1,20 @@
 {
   "slug": "workspace-controller",
   "mode": "standard",
-  "stage": "prd",
+  "stage": "handoff",
   "review_round": 0,
   "max_review_rounds": 3,
   "last_verdict": null,
-  "blast_radius": null,
-  "spec_sha": null,
+  "blast_radius": "low",
+  "spec_sha": "abea6f01b33112a01c18aca5f6ee518bde169869",
   "data_model_sha": null,
-  "manifest": {},
+  "manifest": {
+    "ticket": "47959e4fd78f33c9e07b0917818d83a6dfd77d2c",
+    "prd": "0186a5f03c69b22b6fae28d33ccbf7e5091d51a8",
+    "spec": "abea6f01b33112a01c18aca5f6ee518bde169869",
+    "data_model": null,
+    "pipeline": "384e34fc4bca3fa8ea06ba87f511a66779152444"
+  },
   "base_branch": "main",
   "feature_branch": "feat/workspace-controller",
   "ticket": null,
@@ -20,6 +26,16 @@
       "stage": "prd",
       "at": "2026-11-06T15:57:08Z",
       "note": "created by splitting workspace-store per docs/roadmaps/workspace.md, approved at the prd gate; carries 20 functional R-ids (R5-R14, R17-R21, R23, R25, R26, R35, R36) plus R27-R34; ticket.md quotes docs/proposal.md verbatim; decisions.md copies the shared terminology and decisions 3,4,6,7,8,9,11"
+    },
+    {
+      "stage": "handoff",
+      "at": "2026-12-21T17:59:55Z",
+      "note": "requirements review: analyst rounds 1-2 (max 2) plus operator-authorized limited passes 3 and 4; last pass BLOCKED on R13, resolved in the operator's words at gate 2026-12-21T17:47:03Z with no further passes. Architect wrote spec.md and tasks.md (10 tasks, no data-model.md). spec and manifest pinned; awaiting task-list confirmation."
+    },
+    {
+      "stage": "handoff",
+      "at": "2026-12-21T18:28:23Z",
+      "note": "task list confirmed at gate 2026-12-21T18:27:42Z (order unchanged); [ADDS SCOPE] answers added R55 (per-inbox copies), R56 (finite age_weight), R57 (unprintable-exception fallback) to prd.md, spec.md, tasks.md (T3/T4, T9/T10); spec and manifest re-pinned; blast_radius low per analyst"
     }
   ],
   "related": [

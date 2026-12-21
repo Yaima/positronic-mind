@@ -33,13 +33,15 @@ authority.
 | order | slug | depends on | functional R-ids | count |
 |---|---|---|---|---|
 | 1 | `workspace-store` | — | R1–R4, R15, R16, R22, R24, R37–R44, R46–R51 (R45 removed) | 22 |
-| 2 | `workspace-controller` | `workspace-store` | R5–R14, R17–R21, R23, R25, R26, R35, R36 | 20 |
+| 2 | `workspace-controller` | `workspace-store` | R5–R14, R17–R21, R23, R25, R26, R35, R36, R52–R57 | 26 |
 
 Current counts are in the Features table above; no requirement is in both features. **One was
 dropped:** R45, removed at the store's handoff gate on 2026-11-09 with its row retained and
 marked. Since the split, the store has gained requirements across the handoff gates recorded
 under the `## Gate:` headings in its `decisions.md`, each turning prose, an undefined term, or an
-invented behavior into a stated requirement; the controller's set is unchanged.
+invented behavior into a stated requirement. The controller gained R52–R57 (module registration
+and interface, applying a module's writes, tick candidates, per-inbox copies, finite
+`age_weight`, unprintable-exception fallback) at its handoff gate on 2026-12-20 and 2026-12-21.
 
 These numbers go stale whenever a gate adds a requirement, which has happened at every gate so
 far. The authority is each PRD's own Functional requirements table; this row is a summary and
@@ -107,8 +109,12 @@ The tick: competition, delivery, capped execution, and the three guards.
 - **R17–R21** failure capture and quarantine, with its parameter and no-auto-re-entry rule.
 - **R23** tie-breaks in both rankings.
 - **R25** a message wins at most once.
-- **R26** a no-op tick still ages waiting modules.
+- **R26** a tick with no candidate has no winner, but selection and aging still run.
 - **R35–R36** inbox bound and its parameter.
+- **R52** module registration through the controller and the module interface.
+- **R53** applying a module's writes; what counts as a module failure.
+- **R54** writes made during a tick compete from the next tick.
+- **R55–R57** per-inbox copies, finite `age_weight`, fallback for unprintable exceptions.
 
 **Acceptance:** six of the seven conditions in `decisions.md` — raw salience wins, winner reaches
 every inbox, cap respected, failure recorded with the tick completing, starvation bound holds,
