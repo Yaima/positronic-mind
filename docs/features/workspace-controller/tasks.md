@@ -26,7 +26,7 @@ calls and return a fixed list of `(path, POST, payload)` triples). Inputs are fe
 a feeder module registered with the controller with `subscribes=[]`, so it never executes. There
 is no `conftest.py`, and it is protected config.
 
-- [ ] T1 (R5, R6, R22-inherited, R29, R31, R32, R52, R53, R54) write the failing tracer-bullet test and extend the existing AST check to `controller.py` — tests: tests/test_workspace_controller.py::test_R5_R6_R22_R52_R53_R54_tracer_tick_delivers_executes_and_applies, tests/test_workspace_store.py::test_R29_R30_R31_R32_store_imports_stdlib_only_and_no_io[controller.py]; files: tests/test_workspace_controller.py, tests/test_workspace_store.py (line 124: add `"controller.py"` to the parametrize list, nothing else); est_loc: 55 (tests 55 / source 0)
+- [x] T1 (R5, R6, R22-inherited, R29, R31, R32, R52, R53, R54) write the failing tracer-bullet test and extend the existing AST check to `controller.py` — tests: tests/test_workspace_controller.py::test_R5_R6_R22_R52_R53_R54_tracer_tick_delivers_executes_and_applies, tests/test_workspace_store.py::test_R29_R30_R31_R32_store_imports_stdlib_only_and_no_io[controller.py]; files: tests/test_workspace_controller.py, tests/test_workspace_store.py (line 124: add `"controller.py"` to the parametrize list, nothing else); est_loc: 55 (tests 55 / source 0)
   - Tracer, importing every name from `positronic_mind.workspace`:
     - Register schemas `in/task` and `out/result` with `[POST]`.
     - Through `Controller(store)`, register `feeder` (writes `in/task`, subscribes nothing),
@@ -42,12 +42,12 @@ is no `conftest.py`, and it is protected config.
   - It fails now because `Controller` is not exported from `positronic_mind.workspace`, and the
     AST case fails because `controller.py` does not exist. Both are the missing behavior (same
     situation as the store's T1, `docs/features/workspace-store/tasks.md` T1).
-- [ ] T2 (R5, R6, R22-inherited, R29, R31, R32, R52, R53, R54) implement the tracer path — files: src/positronic_mind/workspace/controller.py (create: docstring, `Write`, `Module`, `ModuleState`, `_Slot`, `Controller.__init__` storing the four parameters with their defaults, `register` for a new name, `tick` with the candidate snapshot, highest-raw-salience winner, delivery to every inbox, selection of modules with unread subscribed input up to the cap, drain, call, and write application, plus `state`), src/positronic_mind/workspace/__init__.py (re-export `Controller`, `Module`, `ModuleState`, `Write`); est_loc: 95 (tests 0 / source 95). T1+T2 test:source = 55/95 = 0.58
+- [x] T2 (R5, R6, R22-inherited, R29, R31, R32, R52, R53, R54) implement the tracer path — files: src/positronic_mind/workspace/controller.py (create: docstring, `Write`, `Module`, `ModuleState`, `_Slot`, `Controller.__init__` storing the four parameters with their defaults, `register` for a new name, `tick` with the candidate snapshot, highest-raw-salience winner, delivery to every inbox, selection of modules with unread subscribed input up to the cap, drain, call, and write application, plus `state`), src/positronic_mind/workspace/__init__.py (re-export `Controller`, `Module`, `ModuleState`, `Write`); est_loc: 95 (tests 0 / source 95). T1+T2 test:source = 55/95 = 0.58
   - Smallest implementation that makes T1 pass. Leave out the following, which later tasks
     force: validation, won-set, tie-breaks, aging, inbox bound, re-registration semantics, and
     failure capture.
   - Reused / Searched lines for every created symbol: `spec.md` "Shape of the change".
-- [ ] T3 (R5, R10, R11, R20, R23, R25, R26, R36, R54, R55, R56) write failing tests for constructor validation and defaults, for the competition rules, and for per-inbox copies — tests: tests/test_workspace_controller.py::test_R10_R11_R20_R36_constructor_defaults_and_rejections, ::test_R5_R23_R25_R26_R54_competition, ::test_R55_each_inbox_gets_its_own_copy; files: tests/test_workspace_controller.py; est_loc: 80 (tests 80 / source 0)
+- [x] T3 (R5, R10, R11, R20, R23, R25, R26, R36, R54, R55, R56) write failing tests for constructor validation and defaults, for the competition rules, and for per-inbox copies — tests: tests/test_workspace_controller.py::test_R10_R11_R20_R36_constructor_defaults_and_rejections, ::test_R5_R23_R25_R26_R54_competition, ::test_R55_each_inbox_gets_its_own_copy; files: tests/test_workspace_controller.py; est_loc: 80 (tests 80 / source 0)
   - Validation table: `cap_zero`, `age_weight_negative`, `age_weight_nan`,
     `age_weight_inf` (R56), `quarantine_after_negative`, `max_inbox_negative` → `RejectionError`. Defaults read through
     `inspect.signature(Controller).parameters` (3, 0.1, 3, 64).
@@ -58,8 +58,8 @@ is no `conftest.py`, and it is protected config.
     receives the original content.
   - Fails because T2 has no validation, no won-set (a won message wins again), and no
     timestamp/record-order tie-break.
-- [ ] T4 (R5, R10, R11, R20, R23, R25, R26, R36, R54, R55, R56) implement constructor validation (finite `age_weight`), the won-set, competition tie-breaks, the no-candidate path, and per-inbox copies — files: src/positronic_mind/workspace/controller.py; est_loc: 40 (tests 0 / source 40). T3+T4 test:source = 80/40 = 2.0
-- [ ] T5 (R7, R8, R9, R12, R13, R14, R23, R26, R33, R52) write failing tests for selection, aging and drain, and the first R13 scenarios — tests: tests/test_workspace_controller.py::test_R7_R8_R9_R12_R23_R33_selection, ::test_R14_R26_R52_aging_and_drain, ::test_R13_starvation_bound[cap1_two_hot_competitors], ::test_R13_starvation_bound[default_cap_eight_competitors], ::test_R13_starvation_bound[higher_message_while_waiting]; files: tests/test_workspace_controller.py; est_loc: 100 (tests 100 / source 0)
+- [x] T4 (R5, R10, R11, R20, R23, R25, R26, R36, R54, R55, R56) implement constructor validation (finite `age_weight`), the won-set, competition tie-breaks, the no-candidate path, and per-inbox copies — files: src/positronic_mind/workspace/controller.py; est_loc: 40 (tests 0 / source 40). T3+T4 test:source = 80/40 = 2.0
+- [x] T5 (R7, R8, R9, R12, R13, R14, R23, R26, R33, R52) write failing tests for selection, aging and drain, and the first R13 scenarios — tests: tests/test_workspace_controller.py::test_R7_R8_R9_R12_R23_R33_selection, ::test_R14_R26_R52_aging_and_drain, ::test_R13_starvation_bound[cap1_two_hot_competitors], ::test_R13_starvation_bound[default_cap_eight_competitors], ::test_R13_starvation_bound[higher_message_while_waiting]; files: tests/test_workspace_controller.py; est_loc: 100 (tests 100 / source 0)
   - Selection table: `default_cap_three_of_eight`, `aged_rank_cap_two`,
     `unsubscribed_only_not_selected`, `aged_key_exact` (the tie method in `spec.md` R9),
     `age_weight_zero_unaged`, `tie_registration_order`.
@@ -70,8 +70,8 @@ is no `conftest.py`, and it is protected config.
     `t − O = 10`.
   - Fails because T2 ranks without age, keeps no `ticks_unread`, and does not drain unsubscribed
     entries. Without aging, M in rows 1–2 never executes.
-- [ ] T6 (R7, R8, R9, R12, R13, R14, R23, R26, R33, R52) implement aged-salience selection, the selection tie-break, the drain-and-reset, end-of-tick aging, and the R14 invariant — files: src/positronic_mind/workspace/controller.py; est_loc: 50 (tests 0 / source 50). T5+T6 test:source = 100/50 = 2.0
-- [ ] T7 (R13, R14, R21, R23, R33, R35, R36, R52) write failing tests for the inbox bound, re-registration without quarantine, and R13 rows 4–5 — tests: tests/test_workspace_controller.py::test_R14_R33_R35_R36_inbox_bound, ::test_R21_R23_R52_reregistration, ::test_R13_starvation_bound[max_inbox_one_alternating], ::test_R13_starvation_bound[reregister_nonmatching_then_input]; files: tests/test_workspace_controller.py; est_loc: 70 (tests 70 / source 0)
+- [x] T6 (R7, R8, R9, R12, R13, R14, R23, R26, R33, R52) implement aged-salience selection, the selection tie-break, the drain-and-reset, end-of-tick aging, and the R14 invariant — files: src/positronic_mind/workspace/controller.py; est_loc: 50 (tests 0 / source 50). T5+T6 test:source = 100/50 = 2.0
+- [x] T7 (R13, R14, R21, R23, R33, R35, R36, R52) write failing tests for the inbox bound, re-registration without quarantine, and R13 rows 4–5 — tests: tests/test_workspace_controller.py::test_R14_R33_R35_R36_inbox_bound, ::test_R21_R23_R52_reregistration, ::test_R13_starvation_bound[max_inbox_one_alternating], ::test_R13_starvation_bound[reregister_nonmatching_then_input]; files: tests/test_workspace_controller.py; est_loc: 70 (tests 70 / source 0)
   - Inbox table: `drops_oldest_unsubscribed_first`,
     `drops_oldest_subscribed_when_all_subscribed`, `only_subscribed_dropped_resets_age`,
     `zero_is_unbounded_200`. Every delivered message is still in `store.record`.
@@ -79,8 +79,8 @@ is no `conftest.py`, and it is protected config.
     `ticks_unread_kept_when_input_remains`, `ticks_unread_zero_when_no_input_remains`,
     `engine_name_rejected` (`RejectionError`; `state("engine")` → `KeyError`).
   - Fails because T2–T6 have no bound and treat a second `register` as unsupported.
-- [ ] T8 (R13, R14, R21, R23, R33, R35, R36, R52) implement the R35 drop rule and re-registration (replace the callable, keep the inbox and position, recompute `ticks_unread`) — files: src/positronic_mind/workspace/controller.py; est_loc: 35 (tests 0 / source 35). T7+T8 test:source = 70/35 = 2.0
-- [ ] T9 (R6, R13, R17, R18, R19, R20, R21, R22-inherited, R23, R30, R33, R53, R57) write failing tests for failure capture, quarantine, R13 row 6, and replay determinism — tests: tests/test_workspace_controller.py::test_R17_R53_module_failures, ::test_R6_R18_R19_R20_R21_R33_quarantine, ::test_R13_starvation_bound[quarantined_gains_input_then_reregistered], ::test_R30_replay_is_identical; files: tests/test_workspace_controller.py; est_loc: 110 (tests 110 / source 0)
+- [x] T8 (R13, R14, R21, R23, R33, R35, R36, R52) implement the R35 drop rule and re-registration (replace the callable, keep the inbox and position, recompute `ticks_unread`) — files: src/positronic_mind/workspace/controller.py; est_loc: 35 (tests 0 / source 35). T7+T8 test:source = 70/35 = 2.0
+- [x] T9 (R6, R13, R17, R18, R19, R20, R21, R22-inherited, R23, R30, R33, R53, R57) write failing tests for failure capture, quarantine, R13 row 6, and replay determinism — tests: tests/test_workspace_controller.py::test_R17_R53_module_failures, ::test_R6_R18_R19_R20_R21_R33_quarantine, ::test_R13_starvation_bound[quarantined_gains_input_then_reregistered], ::test_R30_replay_is_identical; files: tests/test_workspace_controller.py; est_loc: 110 (tests 110 / source 0)
   - Failure table (three selected modules, the middle one fails): `raises_value_error`,
     `returns_none`, `returns_two_tuple`, `generator_raises_after_one`,
     `undeclared_path_mid_sequence`, `store_write_type_error`, `unprintable_exception` (R57).
@@ -94,12 +94,25 @@ is no `conftest.py`, and it is protected config.
   - Replay: one scripted scenario with a failure, a quarantine, aging and a drop, run on two
     fresh stores. The records and the executed-name sequences are equal.
   - Fails because T2–T8 propagate module exceptions out of `tick()` and have no quarantine.
-- [ ] T10 (R6, R13, R17, R18, R19, R20, R21, R22-inherited, R23, R27, R28, R30, R33, R34, R53, R57) implement failure capture and the `workspace/error` record (with the `"<unprintable>"` fallback), consecutive-failure counting, quarantine and the `workspace/quarantine` record, quarantine exclusion from selection, and quarantine clearing on re-registration — files: src/positronic_mind/workspace/controller.py; est_loc: 55 (tests 0 / source 55). T9+T10 test:source = 110/55 = 2.0
+- [x] T10 (R6, R13, R17, R18, R19, R20, R21, R22-inherited, R23, R27, R28, R30, R33, R34, R53, R57) implement failure capture and the `workspace/error` record (with the `"<unprintable>"` fallback), consecutive-failure counting, quarantine and the `workspace/quarantine` record, quarantine exclusion from selection, and quarantine clearing on re-registration — files: src/positronic_mind/workspace/controller.py; est_loc: 55 (tests 0 / source 55). T9+T10 test:source = 110/55 = 2.0
   - After T10, run `python -m pytest -q`, `python -m ruff check src tests`, and `python -m mypy`.
     All three must exit 0 (R27, R28, R34).
 
 Totals: tests 415, source 275, overall 1.51.
 
+## Post-QA fix (H1, decisions.md gates 2026-12-23)
+
+- [x] T11 (R55, R6, R35, R23) tests for H1, R1-2 and R1-3 — files: tests/test_workspace_controller.py
+  - H1: a winner whose content is a list nested 700 levels (built with a loop) is delivered to every inbox and `tick()` returns; assert the store accepted the message before the tick; one-line comment on why 700 (deepcopy fails at that depth; the store accepts it on 3.11). No recursion-limit change.
+  - R1-2: full inbox holding two unsubscribed messages; the older one is dropped.
+  - R1-3: a module's two equal-salience unread messages with different timestamps; the selection tie against a second module turns on the earlier one.
+  - Fails before T12 on H1 (RecursionError out of `tick()`). R1-2 and R1-3 may pass against current code; they close coverage gaps.
+- [x] T12 (R55, R6) replace `copy.deepcopy(winner)` with a per-inbox JSON round trip of the content (`json.dumps` once per tick, `json.loads` per inbox) — files: src/positronic_mind/workspace/controller.py
+
 ## Follow-ups (minors/nits from review, deferred defects)
+
+- R1-2 (minor, R35; moved to T11): add an inbox-bound case with two unsubscribed messages in a full inbox and assert the older one is dropped (review-log round 1).
+- R1-3 (minor, R23; moved to T11): add a selection case where a module's two equal-salience unread messages have different timestamps and the tie against a second module turns on the earlier one (review-log round 1).
+- R1-4 (nit, R28): reviewer judged `# noqa: BLE001` at controller.py:106,123 inert; ruff run with the repo's settings on a noqa-free copy flags BLE001, so the comments are kept pending a decision.
 
 ## Test disputes

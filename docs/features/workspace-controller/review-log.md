@@ -223,3 +223,205 @@ Commands, all run in the scratchpad:
 
 The bracketed pairs are worst overshoot `[counted from first input since last execution, counted from last regain of input]`.
 Not found: any statement in R13 of how a loss of all unread subscribed input, or a quarantine period, affects the tick the wait is counted from; any controller, inbox, aging, or quarantine code under `src/`.
+
+## Review round 1 (2026-12-21, HEAD abfe02e, working tree hash a52b3b4edb5305083b9efde61799d37d05f50a4f)
+VERDICT: CHANGES_REQUESTED
+Tree: 9c2e568d54c3c7d2124717d65bed806a21702a5a
+Stopping criterion for next round: another round is justified only by a blocker or major. R1-1 (major) must be closed by a test that fails when `controller.py:75-76` is reverted. Minors and nits alone do not justify a round.
+
+### Checks run
+| command | exit code |
+|---|---|
+| `python -m pytest -q` | 0 (106 passed) |
+| `python -m ruff check src tests` | 0 |
+| `python -m mypy` | 0 (no issues in 10 source files) |
+| `python -m pip_audit` | 0 (no known vulnerabilities; the local package `positronic-mind` 0.0.1 is skipped as not on PyPI) |
+| `coverage_cmd` | not set (`""` in pipeline.json) |
+| `python -m ruff check --select BLE src/positronic_mind/workspace/controller.py` | 0 |
+| mutation runs against a copy of `src/` (scratchpad), real `tests/` with `PYTHONPATH` override; see Evidence | 31 mutants, 5 survivors |
+
+Inputs: `state.json.spec_sha` abea6f01… equals `git hash-object docs/features/workspace-controller/spec.md`. The diff is not empty. No data-model.md, so step 12 does not apply.
+
+### Requirement coverage
+| R-id | spec | implementation | test | status |
+|---|---|---|---|---|
+| R5 | spec.md §R5, data flow 2 | controller.py:79-86 | test_workspace_controller.py::test_R5_R23_R25_R26_R54_competition[highest_raw_wins]; tracer | met |
+| R6 | §R6, data flow 3 | controller.py:87-90 | tracer; ::test_R6_R18_R19_R20_R21_R33_quarantine[quarantined_still_receives_delivery] | met |
+| R7 | §R7 | controller.py:171 | ::test_R7_R8_R9_R12_R23_R33_selection[default_cap_three_of_eight] | met |
+| R8 | §R8 | controller.py:159-171, 147-149 | ::test_R7_…_selection[aged_rank_cap_two, unsubscribed_only_not_selected] | met |
+| R9 | §R9 | controller.py:168 | ::test_R7_…_selection[aged_key_exact, aged_key_exact_reversed] | met |
+| R10 | §R10 | controller.py:43,48-49 | ::test_R10_R11_R20_R36_constructor_defaults_and_rejections[cap_zero]; R7 default case | met |
+| R11 | §R10/R11 | controller.py:44,50-51 | ::test_R10_…[age_weight_negative] | met |
+| R12 | §R12 | controller.py:168 (no special case) | ::test_R7_…_selection[age_weight_zero_unaged] | met |
+| R13 | §R13 convention | controller.py:78-114 (emergent) | ::test_R13_starvation_bound[6 scenarios] | met |
+| R14 | §R14, data flow 3/5/6 | controller.py:91-93, 98-100, 111-114 | ::test_R14_R26_R52_aging_and_drain; ::test_R14_R33_R35_R36_inbox_bound[only_subscribed_dropped_resets_age] | met |
+| R17 | §R17 | controller.py:102-107, 120-133 | ::test_R17_R53_module_failures[7 cases] | met |
+| R18 | §R18 | controller.py:108-109, 134-136, 162-163 | ::test_R6_…_quarantine[consecutive_not_cumulative] | met |
+| R19 | §R19 | controller.py:137-145 | ::test_R6_…_quarantine[quarantine_record] | met |
+| R20 | §R20 | controller.py:45,52-53,135 | ::test_R10_…[quarantine_after_negative]; ::test_R6_…_quarantine[zero_disables] | met |
+| R21 | §R21, register step 3 | controller.py:72-76 | ::test_R21_R23_R52_reregistration; ::test_R6_…_quarantine[reregister_clears_quarantine] | partial (R1-1: the "ticks_unread … 0 if none is" clause is not exercised; reverting controller.py:75-76 passes all 106 tests) |
+| R23 | §R23 | controller.py:82-85, 167-170 | ::test_R5_…_competition[equal_salience_*]; ::test_R7_…_selection[tie_registration_order, aged_key_exact*] | met (R1-3 minor gap on the best-message tie) |
+| R25 | §R25 | controller.py:62,80,86 | ::test_R5_…_competition[winner_not_candidate_again] | met |
+| R26 | §R26 | controller.py:81 (skip), 95-114 | ::test_R5_…_competition[no_candidate_still_executes]; ::test_R14_…[no_candidate_unselected_age] | met |
+| R27 | §R27/R28 | whole module annotated | `python -m mypy` exit 0 | met |
+| R28 | §R27/R28 | — | `python -m ruff check src tests` exit 0 | met |
+| R29 | §R29/R31/R32 | controller.py:3-15 (stdlib + store) | test_workspace_store.py::test_R29_R30_R31_R32_store_imports_stdlib_only_and_no_io[controller.py] | met |
+| R30 | §R30 | explicit sort keys controller.py:84,169; won-set only probed | ::test_R30_replay_is_identical | met |
+| R31 | §R29/R31/R32 | no thread/async | AST check [controller.py] | met |
+| R32 | §R29/R31/R32 | no I/O | AST check [controller.py]; `git status --short` after the run shows no new files | met |
+| R33 | §R33 | no code path | age_weight_zero_unaged, zero_disables, zero_is_unbounded_200; combined construction at test_workspace_controller.py:117 | met |
+| R34 | §R34 | — | full suite exit 0 with fakes only | met |
+| R35 | §R35, data flow 3 | controller.py:88-89, 151-157 | ::test_R14_R33_R35_R36_inbox_bound[drops_oldest_unsubscribed_first, drops_oldest_subscribed_when_all_subscribed] | met (R1-2 minor gap: "oldest" among several unsubscribed not discriminated) |
+| R36 | §R10/R36 | controller.py:46,54-55,88 | ::test_R10_…[max_inbox_negative]; ::test_R14_…[zero_is_unbounded_200] | met |
+| R52 | §R52 | controller.py:64-71, 98, 103 | tracer; ::test_R14_…_aging_and_drain[executed_drained_and_reset]; ::test_R21_…[engine_name_rejected] | met |
+| R53 | §R53, data flow 5.2 | controller.py:102-105 | tracer; ::test_R17_R53_module_failures | met |
+| R54 | §R54, data flow 1 | controller.py:79 | tracer; ::test_R5_…_competition[write_during_tick_competes_next] | met |
+| R55 | §R55 | controller.py:90 | ::test_R55_each_inbox_gets_its_own_copy | met |
+| R56 | §R56 | controller.py:50 | ::test_R10_…[age_weight_nan, age_weight_inf] | met |
+| R57 | §R57 | controller.py:121-124 | ::test_R17_R53_module_failures[unprintable_exception] | met |
+| store R22 (inherited, delivery) | §Inherited | controller.py:79 (`candidates` excludes reserved paths) | tracer; ::test_R17_R53_module_failures (no ERROR_PATH in any inbox) | met |
+
+### Findings
+| id | severity | confidence | file:line | R-id | problem | reproduction | suggested fix |
+|---|---|---|---|---|---|---|---|
+| R1-1 | major | 85 | src/positronic_mind/workspace/controller.py:75-76; tests/test_workspace_controller.py:514-515 | R21, R14 | The re-registration reset of `ticks_unread` (R21: "0 if none is") is not exercised by any test. Case `ticks_unread_zero_when_no_input_remains` asserts 0 only after tick 3, where end-of-tick aging (controller.py:114) zeroes it anyway; R13 row `reregister_nonmatching_then_input` has the same masking. Reverting the hunk leaves a stale age that inflates the module's selection key when input on the new subscription arrives in the next tick, so it runs ahead of a module it should lose the registration tie to. | (1) Remove controller.py:75-76 in a copy of `src/`, run the real suite with `PYTHONPATH` on the copy: `106 passed`, exit 0. (2) Scenario (scratchpad `demo.py`): cap 1, age_weight 0.25; x [A,B], n [C], m [A]; feed A 0.5, tick; feed B 0.9, tick (m ticks_unread 2); re-register m with subscribes [C]; feed C 0.5, tick. Real code: `ticks_unread 0` after re-registration, executions `['x','x','n']`. Hunk reverted: `ticks_unread 2`, executions `['x','x','m2']`, so m runs on a stale age and wins a tie that R23 gives to n. | Test-writer adds a case that tells the two apart: assert `controller.state("a").ticks_unread == 0` right after the re-register hook (before the tick), or add the scenario above, where a message on the new subscription arrives in the tick right after re-registration. No source change is needed; the implementation is correct. |
+| R1-2 | minor | 90 | tests/test_workspace_controller.py:469-470 | R35 | The drop rule's "oldest" unsubscribed message is never told apart from another unsubscribed one. Each case holds at most one unsubscribed message when a drop happens. The PRD's own acceptance scenario is tested as written, so this is filed as a minor coverage gap, not a missing criterion. | Mutant: iterate `controller.py:153` in reverse (drop the newest unsubscribed): `106 passed`. | Add a case with two unsubscribed messages in a full inbox and assert that the older one is dropped. |
+| R1-3 | minor | 80 | tests/test_workspace_controller.py:258-294 | R23 | spec.md data flow 4 picks a module's best message by earliest timestamp on a salience tie. That timestamp then feeds the selection tie-break. No case has a module holding two equal-salience messages with different timestamps. | Mutant: `controller.py:167` key `-e.message.timestamp`: `106 passed`. | Add a selection case where a module's two equal-salience unread messages have different timestamps and the tie against a second module turns on the earlier one. |
+| R1-4 | nit | 90 | src/positronic_mind/workspace/controller.py:106,123 | R28 | `# noqa: BLE001` suppresses a rule the repo does not enable (`pyproject.toml` `[tool.ruff]` has no `select`). It loosens no check that runs, so it is not a suppressed-lint blocker. It is inert annotation. | `ruff check --select BLE controller.py` exit 0 with the noqa in place; the repo's `ruff check src tests` exit 0. | Optional: drop the noqa and keep the R17/R57 comment. |
+
+### Carried forward from round 0
+None. This is the first code-review round. The earlier entries in this file are requirements-review rounds.
+
+### What I did not check (and why)
+- Coverage percentage: `coverage_cmd` is empty and `min_coverage_percent` is 0. I used mutation runs instead (Evidence).
+- I could not create a scratch `git worktree`. `git worktree add` failed without output, and copying test files to scratch is blocked by the guard-git hook. Mutants ran on a copy of `src/` in the scratchpad, against the real `tests/`, with `PYTHONPATH` pointing at the copy. I confirmed the copy was the module imported. The real `src/` and `tests/` were never modified.
+- `security_cmd` (pip_audit) checks dependencies only. The feature adds none (R29). The diff touches no network, auth, deserialization, or file boundary. The engine identity boundary is unchanged: only the controller calls `engine_write` (controller.py:125,137). Unbounded growth: `_won` (controller.py:62) and the per-tick `store.candidates` decode grow with the record. spec.md "Risks" accepts this, and `max_inbox = 0` is opt-in.
+- Re-entrancy (a module calling `tick`/`register` from inside its callable) and `BaseException` propagation are not guarded. spec.md "Risks" lists both as accepted, so neither is a finding.
+- Constructor parameters are not type-checked: a float `max_modules_per_tick` passes validation, then fails at slicing. A non-numeric value raises `TypeError` instead of `RejectionError`. No R-id asks for type validation, and mypy strict covers typed callers. Not a finding.
+- The test-to-source ratio is about 3.9:1 (685 test lines against 177 source lines), over the 2:1 guideline. The operator accepted this at the T3, T5, T7 and T9 gates (decisions.md), and the unlisted `aged_key_exact_reversed` at the T5 gate. Not re-filed.
+
+## Evidence
+- Read in full: `src/positronic_mind/workspace/controller.py:1-172`, `src/positronic_mind/workspace/store.py:1-163`, `tests/test_workspace_controller.py:1-685`; diff of `src/positronic_mind/workspace/__init__.py`, `tests/test_workspace_store.py:124`, `docs/roadmaps/workspace.md`, `decisions.md`.
+- Read: `spec.md:1-517`, `tasks.md`, `prd.md` functional and non-functional tables plus inherited obligations, `ticket.md` (head), `state.json`, `pipeline.json`, `rules/review-standards.md` (grep), `pyproject.toml` `[tool.ruff]`.
+- `git hash-object docs/features/workspace-controller/spec.md` → abea6f01b33112a01c18aca5f6ee518bde169869, equal to `state.json.spec_sha`.
+- Checks: pytest exit 0 (106 passed); ruff exit 0; mypy exit 0; pip_audit exit 0.
+- Mutation script (scratchpad `mut/mutate.py`), 31 mutants. Killed: no_deepcopy, sel_ts_reversed, sel_no_ts, comp_ts_reversed, comp_index_reversed, no_won_set, drop_always_oldest, drop_newest_sub, ge_vs_gt_inbox, no_reset_failures_on_success, rereg_no_clear_q, rereg_no_reset_failures, rereg_always_zero_age, aging_all_inbox, quarantined_not_delivered, quarantined_ages_not, q_threshold_gt, no_isfinite, apply_while_reading, unread_all_inbox_select, no_drain_unsub, age_weight_ignored, select_no_quarantine_skip, no_qafter_zero_guard, no_unprintable_fallback. Survived (106 passed each):
+  - best_ts_reversed → R1-3.
+  - drop_newest_unsub → R1-2.
+  - rereg_always_keep_age / no_rereg_ifblock_KEEP → R1-1.
+  - no_post_delivery_invariant: equivalent. With no unread input, a module is not eligible for selection and aging zeroes its count in the same tick, so `state()` can never observe the difference between ticks.
+  - quarantine_rec_count_after: equivalent, because `slot.failures == quarantine_after` at the moment of the write.
+- Scratchpad `mut/demo.py`: real `after rereg ticks_unread 0`, `ran ['x','x','n']`; with controller.py:75-76 removed, `after rereg ticks_unread 2`, `ran ['x','x','m2']`.
+- `bash docs/pipeline/enforcement/tree-hash.sh` → 9c2e568d54c3c7d2124717d65bed806a21702a5a, exit 0. `git stash create` → a52b3b4e…, exit 0.
+- Looked for and not found: deleted or weakened existing tests (the only change to test_workspace_store.py is one added parametrize value); CI or lint config edits; QA scratch test files; a duplicate controller, inbox or tick implementation elsewhere in `src/`.
+
+## Review round 2 (2026-12-21, HEAD abfe02e, working tree hash 1890b7fcb50888bde9c5679881762507b53ba815)
+VERDICT: APPROVE
+Tree: 39f5481f6091f5370db636c8f164217155ab4470
+Stopping criterion for next round: none needed. Only a new blocker or major (for example a regression introduced by a later edit) would justify another round. The minors and the nit carried forward below do not.
+
+### Checks run
+| command | exit code |
+|---|---|
+| `python -m pytest -q` | 0 (106 passed) |
+| `python -m ruff check src tests` | 0 |
+| `python -m mypy` | 0 (no issues in 10 source files) |
+| `python -m pip_audit` | 0 (no known vulnerabilities; local `positronic-mind` 0.0.1 skipped as not on PyPI) |
+| `coverage_cmd` | not set (`""` in pipeline.json) |
+| mutants on scratchpad copies of `src/` against the real `tests/` (`PYTHONPATH` override; imported path confirmed) | see Evidence |
+
+Inputs: `state.json.spec_sha` abea6f01… equals `git hash-object docs/features/workspace-controller/spec.md`. Diff not empty. No data-model.md, so step 12 does not apply.
+
+Re-read scope: of the files in `state.json.last_reviewed_files`, only `tests/test_workspace_controller.py` changed hash (093b331e… → 6a892cb4…). It was re-read around the change (`_drive` 216-250, `_rereg` 365-377, the re-registration table 511-541). `controller.py` (52a4903d…), `__init__.py` (c0b344f1…) and `tests/test_workspace_store.py` (a230d185…) are byte-identical to round 1. The other changes since round 1 are documents only: `tasks.md` check-offs and the operator's test-budget gates in `decisions.md`.
+
+### Requirement coverage
+Unchanged from round 1, except for R21.
+| R-id | spec | implementation | test | status |
+|---|---|---|---|---|
+| R21 | §R21, register step 3 | controller.py:72-76 | test_workspace_controller.py::test_R21_R23_R52_reregistration[ticks_unread_zero_when_no_input_remains, ticks_unread_kept_when_input_remains] (assert at :375, right after `register`, before the tick); ::test_R6_…_quarantine[reregister_clears_quarantine] | met |
+| R5-R14, R17-R20, R23, R25-R36, R52-R57, store R22 (inherited) | as round 1 | as round 1 (controller.py unchanged) | as round 1 | met (R23 and R35 keep the minor gaps R1-3 and R1-2) |
+
+### Findings
+No new findings this round.
+
+### Carried forward from round 1
+| id | severity | status | evidence |
+|---|---|---|---|
+| R1-1 | major | fixed | `_rereg(..., unread=...)` (test_workspace_controller.py:365-377) now asserts `state(name).ticks_unread` right after `register`, before end-of-tick aging can hide it. Mutant `rereg_keep` (controller.py:75-76 replaced by `pass`) fails `test_R21_R23_R52_reregistration[ticks_unread_zero_when_no_input_remains]`. Mutant `rereg_zero` (reset unconditionally) fails `[ticks_unread_kept_when_input_remains]` and `test_R13_starvation_bound[quarantined_gains_input_then_reregistered]`. |
+| R1-2 | minor | open | Mutant `drop_newest_unsub` (iterate controller.py:153 in reverse) still gives `106 passed`. Coverage gap only; R35's stated acceptance scenario is tested. |
+| R1-3 | minor | open | Mutant `best_ts_rev` (controller.py:167 key `-e.message.timestamp`) still gives `106 passed`. Coverage gap only. |
+| R1-4 | nit | open | `# noqa: BLE001` remains at controller.py:106,123. Inert; ruff selects no BLE rules. |
+
+### What I did not check (and why)
+- Coverage percentage: `coverage_cmd` is empty and `min_coverage_percent` is 0. I used targeted mutants instead.
+- No scratch `git worktree`, for the same reason as round 1. Mutants ran on copies of `src/` in the scratchpad against the real `tests/`. The real `src/` and `tests/` were not modified.
+- `security_cmd` (pip_audit) audits dependencies only. The diff adds none. `controller.py` is unchanged since the round-1 security reading, so the boundaries were not re-walked.
+- I did not re-read the unchanged parts of the test file line by line. The test count is unchanged at 106, and no case id from round 1 is missing.
+- The test-to-source ratio is still above 2:1. The operator accepted this at the T3, T5, T7 and T9 gates (decisions.md), so it is not re-filed.
+
+## Evidence
+- `git hash-object` on the four files in `last_reviewed_files`: only `tests/test_workspace_controller.py` differs (6a892cb4a065a2797fe7877acfd66077fe17c017).
+- Read: `src/positronic_mind/workspace/controller.py:1-171` (full), `tests/test_workspace_controller.py:1-32,200-400,495-569`, `state.json`, `pipeline.json`, review-log round 1, `git diff HEAD -- tasks.md decisions.md`.
+- Mutants (scratchpad `r2/<name>`), each run as `PYTHONPATH=<copy> python -m pytest -q tests`. `rereg_keep`: 1 failed, 105 passed. `rereg_zero`: 2 failed, 104 passed. `drop_newest_unsub`: 106 passed. `best_ts_rev`: 106 passed.
+- `bash docs/pipeline/enforcement/tree-hash.sh` → 39f5481f6091f5370db636c8f164217155ab4470, exit 0. `git stash create` → 1890b7fc…, exit 0.
+- Looked for and not found: any source change since round 1; deleted or weakened tests; CI or lint config edits; QA scratch test files.
+
+## Review round 3 (2026-12-23, HEAD abfe02e, working tree hash 901159187ddfbd1c4592ae5d55c10ffc75f35c2b)
+VERDICT: APPROVE
+Tree: 454843f1c9f556cc067629bdd3bd9684a62cd86b
+Stopping criterion for next round: none needed. Another round is justified only by a new blocker or major, for example a failure of the H1 case on Python 3.11 in CI. The nits below do not justify one.
+
+### Checks run
+| command | exit code |
+|---|---|
+| `python -m pytest -q` (Python 3.14.5) | 0 (109 passed) |
+| `python -m ruff check src tests` | 0 |
+| `python -m mypy` | 0 (no issues in 10 source files) |
+| `python -m pip_audit` | 0 (no known vulnerabilities; local `positronic-mind` 0.0.1 skipped as not on PyPI) |
+| `coverage_cmd` | not set (`""` in pipeline.json) |
+| mutants on scratchpad copies of `src/` against the real `tests/` (`PYTHONPATH` override; imported path confirmed per mutant) | see Evidence |
+
+Inputs: `state.json.spec_sha` 9b2c715f… equals `git hash-object docs/features/workspace-controller/spec.md`. The diff is not empty. There is no data-model.md, so step 12 does not apply.
+
+Re-read scope: from `last_reviewed_files`, two files changed hash. `controller.py` (52a4903d… → cd36cbe0…) was re-read in full. The diff against the round-2 blob touches only imports, `:87` and `:91-92`. `tests/test_workspace_controller.py` (6a892cb4… → 838d05dc…) was diffed against the round-2 blob: it adds `_depth` and `test_R55_R6_deeply_nested_winner_delivered_to_every_inbox` (:204-228), `test_R23_best_message_tie_uses_earliest_timestamp` (:333-345), and the table case `drops_older_of_two_unsubscribed` (:514-516). No existing line was removed or changed. `__init__.py` and `tests/test_workspace_store.py` are byte-identical to round 2.
+
+### Requirement coverage
+Unchanged from round 2 except for these rows:
+| R-id | spec | implementation | test | status |
+|---|---|---|---|---|
+| R55 | §R55, data flow 3 | controller.py:87, 91-92 | ::test_R55_each_inbox_gets_its_own_copy; ::test_R55_R6_deeply_nested_winner_delivered_to_every_inbox | met |
+| R6 | data flow 3 | controller.py:88-92 | ::test_R55_R6_deeply_nested_winner_delivered_to_every_inbox plus the round-1 cases | met |
+| R35 | §R35, data flow 3 | controller.py:89-90, 153-159 | ::test_R14_R33_R35_R36_inbox_bound[drops_oldest_unsubscribed_first, drops_older_of_two_unsubscribed, drops_oldest_subscribed_when_all_subscribed] | met (R1-2 closed) |
+| R23 | §R23, data flow 4 | controller.py:82-85, 169-171 | ::test_R23_best_message_tie_uses_earliest_timestamp plus the round-1 cases | met (R1-3 closed) |
+| all other R-ids (R5-R14, R17-R21, R25-R36, R52-R54, R56, R57, store R22 inherited) | as round 2 | as round 2 (no change outside controller.py:3-6, 87, 91-92) | as round 2 | met |
+
+Correctness of the H1 fix: the store holds content only after `json.dumps(allow_nan=False)` and `json.loads` succeed (`store.py:151-153`), and `candidates` returns `json.loads` output (`store.py:159-161`). So the winner's content is always strict JSON with `str` keys, and `json.dumps` followed by `json.loads` reproduces it exactly. `dataclasses.replace` on the frozen `Message` reuses only immutable scalars (source, confidence, salience, timestamp). Each inbox receives a fresh `RecordEntry` and its own content object. A fidelity probe over edge-case content (`-0.0`, `5e-324`, `1e308`, `10**40`, a lone surrogate, astral unicode, an empty key, nested empty containers, top-level scalars) showed that each inbox message has the same `repr` as the candidate, the sign of `-0.0` survives, and the two inboxes do not share a container. The probe exited 0.
+
+### Findings
+| id | severity | confidence | file:line | R-id | problem | reproduction | suggested fix |
+|---|---|---|---|---|---|---|---|
+| R3-1 | nit | 95 | docs/features/workspace-controller/spec.md:381-384 | R55 | §R55 has two `- Tests:` bullets. The new one (H1 case) was added and the old one was kept, so the section lists `test_R55_each_inbox_gets_its_own_copy` twice. | `grep -n '^- Tests: .test_R55' spec.md` → lines 381 and 383. | Merge the two bullets at the next spec edit. Do not re-pin for this alone. |
+
+### Carried forward from round 2
+| id | severity | status | evidence |
+|---|---|---|---|
+| H1 | major | fixed | Mutant `deepcopy` (restores `copy.deepcopy(winner)` at controller.py:91-92) fails `test_R55_R6_deeply_nested_winner_delivered_to_every_inbox` with `RecursionError: maximum recursion depth exceeded` (copy.py:177), 1 failed / 108 passed. With the real code, all 109 pass. Mutant `shared` (`content=winner.message.content`) fails `test_R55_each_inbox_gets_its_own_copy`, so the per-inbox copy is still pinned. The test asserts that the store accepted the 700-level content before `tick()` (:221), as the H1 depth gate requires. |
+| R1-2 | minor | fixed | Mutant `drop_newest` (iterate controller.py:155 in reverse) fails `test_R14_R33_R35_R36_inbox_bound[drops_older_of_two_unsubscribed]`. In round 2 this mutant passed. |
+| R1-3 | minor | fixed | Mutant `best_ts_rev` (controller.py:169 key `-e.message.timestamp`) fails `test_R23_best_message_tie_uses_earliest_timestamp`. In round 2 this mutant passed. |
+| R1-4 | nit | open | `# noqa: BLE001` remains at controller.py:108,125. It is inert because ruff selects no BLE rules, and it loosens no check that runs. |
+
+### What I did not check (and why)
+- Python 3.11: no 3.11 interpreter is installed (`which python3.11 python3.12 python3.13` found nothing). The H1 case ran only on 3.14.5. On 3.11, C-level JSON recursion shares the Python frame limit. The store's acceptance at 700 levels plus the pytest stack is therefore unverified until CI (`.github/workflows/sdlc-check.yml`) runs. The test asserts store acceptance first (:221), so a 3.11 failure would point at the setup, not the controller. The operator recorded this gap at the H1 depth gate.
+- Coverage percentage: `coverage_cmd` is empty and `min_coverage_percent` is 0. Targeted mutants were used instead.
+- No scratch `git worktree`. Mutants ran on copies of `src/` in the scratchpad against the real `tests/`. The real `src/` and `tests/` were not modified.
+- `security_cmd` (pip_audit) audits dependencies only, and the diff adds none. The change adds no boundary: no endpoint, command, I/O or deserialization of untrusted input beyond JSON the store already validated.
+- `qa-report.md` and `pr-body.md` predate this round. QA must rerun (H1 gate step 3). They were not judged here.
+- The test-to-source ratio is still above 2:1. The operator accepted this at the T3, T5, T7 and T9 gates and assigned T11 at the H1 gate, so it is not re-filed.
+
+## Evidence
+- `git hash-object` on `last_reviewed_files`: controller.py cd36cbe0…, tests/test_workspace_controller.py 838d05dc…, and the other two unchanged. `git cat-file -p <round-2 blob> | diff - <file>` for both changed files (output summarized above).
+- Read: `src/positronic_mind/workspace/controller.py:1-174` (full); `store.py` grep for Message/RecordEntry/candidates/JSON (`:24-36, 110-111, 151-161`); `spec.md:115-135, 379-391`; `decisions.md:448-483` (H1 gates); `tasks.md:103-115`; `state.json`; `pipeline.json`; review-log rounds 1-2.
+- Mutants (scratchpad `r3/<name>`), each run as `PYTHONPATH=<copy> python -m pytest -q -p no:cacheprovider tests`: `deepcopy` 1 failed (H1 test, RecursionError); `shared` 1 failed (R55 copy test); `drop_newest` 1 failed (`drops_older_of_two_unsubscribed`); `best_ts_rev` 1 failed (R23 best-message tie test).
+- Fidelity probe `r3/rt.py`: exit 0.
+- `bash docs/pipeline/enforcement/tree-hash.sh` → 454843f1c9f556cc067629bdd3bd9684a62cd86b, exit 0. `git stash create` → 90115918…, exit 0.
+- Looked for and not found: deleted or weakened tests (no line removed from the test file since round 2); CI, pyproject or lint config edits (`git diff main --stat -- .github pyproject.toml` empty); QA scratch test files; any `copy` import left in controller.py.

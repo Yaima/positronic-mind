@@ -429,3 +429,71 @@ Interpretation: R13 restated in the operator's words. Its acceptance names the r
 Question: Confirm or reorder the task list (T1–T10: tracer, then constructor validation and competition, selection and aging, inbox bound and re-registration, failure capture and quarantine). `[ADDS SCOPE]` 1: every inbox gets the same `RecordEntry` object, so a module that mutates its content changes what later modules see in the same tick; should each inbox get its own copy? 2: `age_weight = inf` passes `>= 0.0` and `inf × 0` is NaN; should non-finite values be rejected? 3: `str(exc)` can itself raise and escape `tick()`; is a fallback wanted (for example `"<unprintable>"`)?
 Answer (verbatim): "Order confirmed; yes to copies, reject non-finite, add fallback"
 Interpretation: Task order T1–T10 stands. New R55: each module's inbox receives its own copy of the winner. New R56: `age_weight` must be finite; `inf` and NaN are rejected at construction. New R57: if `str(exc)` raises while R17 builds the error record, `message` is `"<unprintable>"` (the example offered in the question; the answer named no text) and the tick completes. R55 and R56 go in T3/T4, R57 in T9/T10. spec.md changes, so the spec and manifest are re-pinned.
+
+## Gate: implement, T3 test budget (2026-12-21T18:41:43Z, by Yaima Valdivia)
+Question: T3 adds about 131 test lines against T4's estimated 40 source lines (about 3.3:1, over the 2:1 budget in docs/pipeline/roles/test-writer.md:22). Accept T3's test lines as written, or send T3 back to drop the three extra assertions?
+Answer (verbatim): "Accept T3 as written, continue with T4"
+Interpretation: T3's tests stand as written; T4 runs next.
+
+## Gate: implement, T5 test budget (2026-12-21T18:52:23Z, by Yaima Valdivia)
+Question: T5 adds about 188 test lines against T6's estimated 50 source lines (about 3.8:1, over the 2:1 budget in docs/pipeline/roles/test-writer.md:22), including one unlisted case (aged_key_exact_reversed) and counting the feeder in R13's n. Accept T5's test lines as written?
+Answer (verbatim): "Accept T5 as written, continue with T6"
+Interpretation: T5's tests stand as written; T6 runs next.
+
+## Gate: implement, T7 and T9 test budget (2026-12-21T19:01:07Z, by Yaima Valdivia)
+Question: T7 adds 123 test lines against T8's estimated 35 source lines (about 3.5:1, over the 2:1 budget in docs/pipeline/roles/test-writer.md:22). Accept T7's test lines as written, and accept T9's in advance?
+Answer (verbatim): "Accept T7 as written and T9 in advance, continue with T8"
+Interpretation: T7's tests stand as written; T8 runs next. T9 does not stop on the test-line budget unless its overrun is far larger than T3, T5 and T7 (roughly 3.3-3.8:1); any other T9 problem still stops.
+
+## Gate: pr, post-QA defect H1 (2026-12-23T04:40:00Z, by Yaima Valdivia)
+Question: none; operator-reported defect while the PR was waiting.
+Answer (verbatim):
+```
+Hold the PR. Defect in R55/R6: controller.py:90 uses copy.deepcopy(winner), which raises
+RecursionError out of tick() for content the store accepts (500 nested lists; 400 is fine,
+Python 3.14.5). The winner is already in _won, so the message is never delivered.
+
+1. test-writer: add a failing case where a winner with content nested 5,000 levels is
+   delivered to every inbox and tick() returns. Also add the deferred R1-2 and R1-3 cases.
+2. implementer: replace deepcopy with a per-inbox JSON round trip of the content
+   (json.dumps once, json.loads per inbox). Update spec.md where it names copy.deepcopy
+   (lines 121, 373-374, 465) and re-pin.
+3. Run review round 3, then rerun QA.
+```
+Interpretation: finding H1 (major, R55/R6). Stage goes back from `pr` to `implement` for T11 (tests: H1, R1-2, R1-3) and T12 (implementation: JSON round trip), then `/review` round 3 and `/qa`. The spec edit is re-pinned in the manifest.
+
+## Gate: pr, H1 test depth (2026-12-23T04:47:42Z, by Yaima Valdivia)
+Question: CI (.github/workflows/sdlc-check.yml:17) runs Python 3.11, where the C JSON encoder likely shares the 1000 recursion limit, so the store would reject 5,000-level content. Depth for the H1 test: about 900 (runs everywhere), 5,000 skipped below 3.12, or 5,000 with CI moved to 3.14?
+Answer (verbatim):
+```
+Option 1, but use 700 levels, not 900: on 3.11 the JSON depth probably shares the 1000
+recursion limit with pytest's own stack, so 900 is too close. deepcopy needs about 2 frames
+per level, so 700 still fails clearly before the fix.
+
+- Build the nested content with a loop, not recursion.
+- Before the tick, assert the store accepted the message, so a failure on 3.11 points to the
+  setup and not to the controller.
+- Add a one-line comment saying why it is 700: deepcopy fails, and the store accepts it on
+  3.11.
+- Don't change the CI Python version or the recursion limit.
+- Note in fix-notes.md and pr-body.md that 3.11 was not run locally; CI is the first check.
+
+Continue with the test-writer.
+```
+Interpretation: the H1 test uses 700 levels built iteratively, asserts the store accepted the message before `tick()`, and carries a one-line comment on the depth. No CI or recursion-limit change. 3.11 is unverified locally; CI on the PR is the first 3.11 run.
+
+## Gate: review, T11 test budget (2026-12-23T07:10:00Z, by Yaima Valdivia)
+Question: T11 adds about 40 test lines against about 5 source lines in T12 (about 8:1, over the 2:1 budget in docs/pipeline/roles/test-writer.md:22). Accept T11's tests as written?
+Answer (verbatim):
+```
+Round 3 is APPROVE, so don't cancel or rerun the review.
+
+Accept T11 as written, over the 2:1 test-line budget. Record it in decisions.md and don't
+trim the tests: that would change the reviewed tree and need a round 4.
+
+Now rerun QA on tree 454843f1. Then update pr-body.md with the round 3 result, the new hash,
+and the note that Python 3.11 was not run locally and CI is the first check. Make no more
+changes outside docs/features/. Run check-feature.sh workspace-controller --run last, after
+all doc edits, and report its exit code. Leave the commit to me.
+```
+Interpretation: T11's tests stand untrimmed; the reviewed tree 454843f1 is final. QA reruns on it, then pr-body.md is updated, then check-feature.sh runs last. Nothing outside docs/features/ changes.

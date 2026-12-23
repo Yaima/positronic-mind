@@ -118,8 +118,9 @@ One call to `Controller.tick()`:
    order, quarantined or not: if `max_inbox > 0` and the inbox already holds `max_inbox`
    messages, remove one first. The victim is the oldest inbox message whose path is not in the
    module's `subscribes`; if every inbox message is subscribed, the oldest message. Then append
-   the module's own copy of the winner, `copy.deepcopy(winner)` (R55), so no two inboxes share a
-   message object. The incoming message is never the one dropped (gate 2026-12-21T03:16:02Z: "max_inbox
+   the module's own copy of the winner (R55), so no two inboxes share a message object: the
+   winner's content is serialized once per tick with `json.dumps`, and each inbox gets a
+   `RecordEntry` rebuilt around its own `json.loads` of that string. The incoming message is never the one dropped (gate 2026-12-21T03:16:02Z: "max_inbox
    = 1 behaves as R35 states; no special case"). Then apply the R14 invariant: a module with no
    unread subscribed message has `ticks_unread = 0`. Reserved-path messages are never delivered,
    because the winner comes from `candidates`, which excludes them (`store.py:111`).
@@ -370,10 +371,17 @@ parametrized test whose ids name the Given/When/Then cases.
   `test_R5_R23_R25_R26_R54_competition` case `write_during_tick_competes_next`.
 
 ### R55: each inbox gets its own copy
-- Approach: step 3 appends `copy.deepcopy(winner)` to each inbox. `RecordEntry` and `Message` are
-  frozen dataclasses whose `content` is decoded strict JSON, so a deep copy is cheap and complete.
+- Approach: step 3 serializes the winner's content once with `json.dumps` and gives each inbox a
+  `RecordEntry` whose `Message` carries its own `json.loads` of that string; the other `Message`
+  fields are immutable scalars and are reused. The content is strict JSON the store already
+  encoded and decoded (`store.py:150-155`, `:159-160`), so the round trip is complete and yields
+  the same value `candidates` returns. `copy.deepcopy` is not used: it recurses about two frames
+  per nesting level and raised `RecursionError` out of `tick()` at 500 levels, content the store
+  accepts (finding H1, decisions.md gate 2026-12-23).
 - Tests: `test_R55_each_inbox_gets_its_own_copy` (two modules, a dict-content winner, the first
-  mutates its copy, the second receives the original).
+  mutates its copy, the second receives the original), and
+  `test_R55_R6_deeply_nested_winner_delivered_to_every_inbox` (H1: content nested 700 levels,
+  built with a loop, delivered to every inbox; `tick()` returns).
 
 ### R56: `age_weight` must be finite
 - Approach: see R10/R11 validation; `math.isfinite` rejects `inf` and NaN.
@@ -462,7 +470,7 @@ parametrized test whose ids name the Given/When/Then cases.
 
 | risk or alternative | decision | reason |
 |---|---|---|
-| one `RecordEntry` object shared by every inbox | each inbox gets its own `copy.deepcopy` (R55) | answered at the task-list gate 2026-12-21T18:27:42Z |
+| one `RecordEntry` object shared by every inbox | each inbox gets its own JSON round trip of the content (R55); `copy.deepcopy` rejected (H1: `RecursionError` on deep content the store accepts) | answered at the task-list gate 2026-12-21T18:27:42Z; method set at the H1 gate 2026-12-23 |
 | `age_weight = math.inf` or NaN | rejected at construction (R56) | answered at the task-list gate 2026-12-21T18:27:42Z |
 | `str(exc)` can raise | fallback `"<unprintable>"` (R57) | answered at the task-list gate 2026-12-21T18:27:42Z |
 | catch `BaseException` | rejected; catch `Exception` | it would swallow `KeyboardInterrupt`/`SystemExit` and make the process unstoppable from a module. The gate's "anything that goes wrong" is read as program errors. |

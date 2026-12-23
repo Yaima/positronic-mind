@@ -121,7 +121,7 @@ FORBIDDEN_IMPORTS = {
 }  # fmt: skip
 
 
-@pytest.mark.parametrize("filename", ["store.py", "__init__.py"])
+@pytest.mark.parametrize("filename", ["store.py", "__init__.py", "controller.py"])
 def test_R29_R30_R31_R32_store_imports_stdlib_only_and_no_io(filename: str) -> None:
     assert workspace_package.__file__ is not None
     source = Path(workspace_package.__file__).with_name(filename).read_text(encoding="utf-8")
