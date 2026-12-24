@@ -35,6 +35,11 @@ class _Slot:
     quarantined: bool = False
 
 
+def _with_content(entry: RecordEntry, content_json: str) -> RecordEntry:
+    message = replace(entry.message, content=json.loads(content_json))
+    return RecordEntry(entry.path, message)
+
+
 class Controller:
     def __init__(
         self,
@@ -88,8 +93,7 @@ class Controller:
             for name, slot in self._slots.items():
                 if self._max_inbox > 0 and len(slot.inbox) >= self._max_inbox:
                     self._drop_one(name, slot)
-                message = replace(winner.message, content=json.loads(content_json))
-                slot.inbox.append(RecordEntry(winner.path, message))
+                slot.inbox.append(_with_content(winner, content_json))
             for name, slot in self._slots.items():
                 if not self._unread(name, slot):
                     slot.ticks_unread = 0
@@ -117,7 +121,8 @@ class Controller:
 
     def state(self, name: str) -> ModuleState:
         slot = self._slots[name]
-        return ModuleState(tuple(slot.inbox), slot.ticks_unread, slot.failures, slot.quarantined)
+        inbox = tuple(_with_content(e, json.dumps(e.message.content)) for e in slot.inbox)
+        return ModuleState(inbox, slot.ticks_unread, slot.failures, slot.quarantined)
 
     def _record_failure(self, name: str, slot: _Slot, exc: Exception) -> None:
         try:

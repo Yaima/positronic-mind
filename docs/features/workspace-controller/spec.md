@@ -100,7 +100,8 @@ class Controller:
   is unchanged.
 - `tick` returns `None`. What happened is observable through the record, through `state()`, and
   through the calls the fake modules receive. No tick-result type is added.
-- `state` returns a snapshot. Mutating it is impossible (frozen dataclass, tuple inbox).
+- `state` returns a snapshot. Each snapshot has its own copy of the content, so changing it never
+  affects the controller or another snapshot.
 
 ## Data flow
 

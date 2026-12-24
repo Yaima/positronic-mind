@@ -2,16 +2,16 @@
   "slug": "workspace-controller",
   "mode": "standard",
   "stage": "pr",
-  "review_round": 3,
-  "max_review_rounds": 3,
+  "review_round": 4,
+  "max_review_rounds": 4,
   "last_verdict": "APPROVE",
   "blast_radius": "low",
-  "spec_sha": "697dc29a02d7b8915ef309d6dc8661ed8b5ebad5",
+  "spec_sha": "9bf526d6ef8803dd6fc11b38d8049b87022db501",
   "data_model_sha": null,
   "manifest": {
     "ticket": "47959e4fd78f33c9e07b0917818d83a6dfd77d2c",
     "prd": "0186a5f03c69b22b6fae28d33ccbf7e5091d51a8",
-    "spec": "697dc29a02d7b8915ef309d6dc8661ed8b5ebad5",
+    "spec": "9bf526d6ef8803dd6fc11b38d8049b87022db501",
     "data_model": null,
     "pipeline": "384e34fc4bca3fa8ea06ba87f511a66779152444"
   },
@@ -106,6 +106,31 @@
       "stage": "pr",
       "at": "2026-12-23T07:40:00Z",
       "note": "QA rerun PASS on tree 454843f1; pr-body.md updated (round 3, H1, 3.11 note); commit and merge are the operator's"
+    },
+    {
+      "stage": "implement",
+      "at": "2026-12-23T22:09:56Z",
+      "note": "PR 4 held: H2 state() snapshot shares content with live inbox (operator, from Copilot review); T13/T14 added; max_review_rounds 4 for this feature only"
+    },
+    {
+      "stage": "implement",
+      "at": "2026-12-23T22:10:04Z",
+      "note": "spec.md:103 snapshot contract corrected (H2 gate); spec re-pinned 697dc29a -> 9bf526d6"
+    },
+    {
+      "stage": "review",
+      "at": "2026-12-24T04:00:34Z",
+      "note": "T13/T14 done (111 passed); review round 4 for H2 plus a sharing audit"
+    },
+    {
+      "stage": "qa",
+      "at": "2026-12-24T04:03:20Z",
+      "note": "round 4 APPROVE (0 blocker/major, minor R4-1 deferred to tasks.md follow-ups, nit R1-4); sharing audit found nothing else; tree 1c4bdc69; QA rerun"
+    },
+    {
+      "stage": "pr",
+      "at": "2026-12-24T04:05:35Z",
+      "note": "QA rerun PASS on tree 1c4bdc69; pr-body.md updated (H2, round 4, CI note); commit and push are the operator's"
     }
   ],
   "related": [
@@ -115,9 +140,9 @@
     "docs/decisions.md"
   ],
   "last_reviewed_files": {
-    "src/positronic_mind/workspace/controller.py": "cd36cbe0ab06d4cba50a09230eb6cec9852e2d38",
+    "src/positronic_mind/workspace/controller.py": "816dfbdb3721088c59c3d15256ce2cc008852122",
     "src/positronic_mind/workspace/__init__.py": "c0b344f10a832d3aa08f017cd16bd11133a0cef4",
-    "tests/test_workspace_controller.py": "838d05dc944ef0041a0d3dae98fa80e6f9fef3ea",
+    "tests/test_workspace_controller.py": "bdd229c6ab66760198346bf10323f146ae5fec0f",
     "tests/test_workspace_store.py": "a230d185776536381e294382c5f71bf33157a924"
   }
 }

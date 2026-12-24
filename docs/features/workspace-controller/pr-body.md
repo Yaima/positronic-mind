@@ -4,7 +4,7 @@ Feature: workspace-controller
 
 PRD: `docs/features/workspace-controller/prd.md`
 Spec: `docs/features/workspace-controller/spec.md`
-Review: `docs/features/workspace-controller/review-log.md` (final: VERDICT: APPROVE, round 3)
+Review: `docs/features/workspace-controller/review-log.md` (final: VERDICT: APPROVE, round 4)
 QA: `docs/features/workspace-controller/qa-report.md` (QA: PASS)
 
 The tick half of the Phase 0 global workspace (`src/positronic_mind/workspace/controller.py`), on top of the shipped store. Each tick: the highest raw-salience candidate wins and is delivered (as its own copy) to every registered module's inbox; at most `max_modules_per_tick` modules execute, ranked by aged salience; module failures are recorded on `workspace/error` and the tick completes; consecutive failures quarantine a module until it re-registers; every inbox is bounded. Each guard has a disabling value (`age_weight = 0.0`, `quarantine_after = 0`, `max_inbox = 0`), so the Phase 6 ablation needs no code change. With this, `docs/proposal.md:239`'s module test ("the highest-salience message wins each cycle and reaches every module") holds.
@@ -33,7 +33,7 @@ The tick half of the Phase 0 global workspace (`src/positronic_mind/workspace/co
 - [x] R52 modules registered only through the controller; callable gets its drained inbox
 - [x] R53 writes applied in order; any failure before or during application counts; stop at first rejection
 - [x] R54 writes made during tick N compete from tick N+1
-- [x] R55 each inbox gets its own copy of the winner (JSON round trip of the content; works on deeply nested content)
+- [x] R55 each inbox gets its own copy of the winner (JSON round trip of the content; works on deeply nested content); `state()` snapshots get their own copy too
 - [x] R56 `age_weight` must be finite
 - [x] R57 `"<unprintable>"` fallback when the exception text cannot be built
 - [x] R27 mypy strict passes
@@ -46,11 +46,13 @@ The tick half of the Phase 0 global workspace (`src/positronic_mind/workspace/co
 - [x] R34 provable with fake modules only
 
 ### Notes for the human reviewer
-- Follow-up deferred: R1-4 in `tasks.md`, the two `# noqa: BLE001` comments. Reviewers call them inert; ruff with the repo's settings flags BLE001 on a copy without them. R1-2 and R1-3 were closed in T11.
+- Follow-ups deferred in `tasks.md`: R4-1 (minor), add a nested-content case to the H2 test (the shipped code copies the full content; a top-level-only copy would pass today's test). R1-4, the two `# noqa: BLE001` comments. Reviewers call them inert; ruff with the repo's settings flags BLE001 on a copy without them. R1-2 and R1-3 were closed in T11.
 - The store is unchanged. `tests/test_workspace_store.py` gains one line: `controller.py` joins the stdlib-only import check.
-- Test lines ran over the 2:1 budget on T3, T5, T7, T9 and T11; each was accepted at its gate (`decisions.md`).
+- Test lines ran over the 2:1 budget on T3, T5, T7, T9, T11 and T13; each was accepted at its gate (`decisions.md`).
 - Review: round 1 CHANGES_REQUESTED (R1-1, a missing test for R21's reset; fixed with a test only), round 2 APPROVE (tree `39f5481f`).
 - Post-QA defect H1 (major, R55/R6), found by the operator: `copy.deepcopy(winner)` raised `RecursionError` out of `tick()` for nested content the store accepts (about 500 levels on 3.14.5), and the winner was never delivered. Fixed with a per-inbox JSON round trip (`json.dumps` once per tick, `json.loads` per inbox); spec.md updated and re-pinned. T11 added the 700-level regression test and the R1-2/R1-3 cases; T12 the fix.
-- Round 3 APPROVE (0 blocker, 0 major, 0 minor; nits R3-1, fixed in spec.md, and R1-4). QA rerun: PASS. Tree `454843f1c9f556cc067629bdd3bd9684a62cd86b` in both review-log and qa-report.
-- Python 3.11 was not run locally (the local venv is 3.14.5). CI on this PR, which runs 3.11, is the first 3.11 check, in particular for the 700-level test.
+- Round 3 APPROVE (0 blocker, 0 major, 0 minor; nits R3-1, fixed in spec.md, and R1-4); QA PASS on tree `454843f1`.
+- Post-PR defect H2 (major, R55 and the spec's snapshot contract), found in PR review and reproduced: `Controller.state()` returned `tuple(slot.inbox)`, so a snapshot shared content with the live inbox. Changing a snapshot changed what the module received next, and a module changing its input rewrote earlier snapshots. The store's record was not affected. Fixed in `state()` with the same per-entry JSON round trip as delivery (shared helper `_with_content`; delivery still makes one `json.dumps` per tick). spec.md:103 corrected and re-pinned. T13 added tests for both directions; T14 the fix.
+- Round 4 (authorized by the operator for this feature only; `pipeline.json` unchanged) APPROVE: 0 blocker, 0 major, 1 minor (R4-1, deferred), 1 nit (R1-4). The reviewer also checked for other shared mutable content between store, inboxes, snapshots and modules and found none. QA rerun: PASS. Tree `1c4bdc69928ed4ae880f7b408a4e96ff9b9c66c2` in both review-log and qa-report.
+- Python 3.11 was not run locally (the local venv is 3.14.5). CI passed on Python 3.11 for commit f932b30; the new commit with the H2 fix needs its own CI run.
 - Migrations: no

@@ -425,3 +425,70 @@ Correctness of the H1 fix: the store holds content only after `json.dumps(allow_
 - Fidelity probe `r3/rt.py`: exit 0.
 - `bash docs/pipeline/enforcement/tree-hash.sh` → 454843f1c9f556cc067629bdd3bd9684a62cd86b, exit 0. `git stash create` → 90115918…, exit 0.
 - Looked for and not found: deleted or weakened tests (no line removed from the test file since round 2); CI, pyproject or lint config edits (`git diff main --stat -- .github pyproject.toml` empty); QA scratch test files; any `copy` import left in controller.py.
+
+## Review round 4 (2026-12-23, HEAD f932b30, working tree hash 3df3c074fdffce66948496b019b7e8eccc6c0a68)
+VERDICT: APPROVE
+Tree: 1c4bdc69928ed4ae880f7b408a4e96ff9b9c66c2
+Stopping criterion for next round: none needed. Only a new blocker or major would justify another round. This was the last authorized round (max_review_rounds 4). The minor and nit below do not justify one.
+
+### Checks run
+| command | exit code |
+|---|---|
+| `python -m pytest -q` (Python 3.14.5) | 0 (111 passed) |
+| `python -m ruff check src tests` | 0 |
+| `python -m mypy` | 0 (no issues in 10 source files) |
+| `python -m pip_audit` | 0 (no known vulnerabilities; local `positronic-mind` 0.0.1 skipped as not on PyPI) |
+| `coverage_cmd` | not set (`""` in pipeline.json) |
+| H2 mutants and sharing-audit probe (scratchpad, `PYTHONPATH` override, imported path confirmed) | see Evidence |
+
+Inputs: `state.json.spec_sha` 9bf526d6… equals `git hash-object docs/features/workspace-controller/spec.md`. The diff is not empty. There is no data-model.md, so step 12 does not apply.
+
+Re-read scope: from `last_reviewed_files`, two files changed hash. `controller.py` (cd36cbe0… → 816dfbdb…) was re-read in full (1-178). The change adds `_with_content` (:38-40), which delivery now calls (:96, still one `json.dumps` per tick at :92), and `state()` gives each snapshot entry its own JSON round trip (:124). `tests/test_workspace_controller.py` (838d05dc… → bdd229c6…) adds only `test_R55_H2_snapshot_content_is_not_shared_with_inbox` (:204-232). No existing line was removed or changed. `__init__.py` and `tests/test_workspace_store.py` are byte-identical to round 3. The only other diff from HEAD is in docs/features (spec.md:103-104 re-pinned per the H2 gate; tasks T13/T14; decisions; state).
+
+### Requirement coverage
+Unchanged from round 3 except for this row:
+| R-id | spec | implementation | test | status |
+|---|---|---|---|---|
+| R55 (with the spec.md:103-104 snapshot contract) | §R55, data flow 3, spec.md:103-104 | controller.py:38-40, 92, 96, 124 | ::test_R55_each_inbox_gets_its_own_copy; ::test_R55_R6_deeply_nested_winner_delivered_to_every_inbox; ::test_R55_H2_snapshot_content_is_not_shared_with_inbox[snapshot_to_inbox, inbox_to_snapshot] | met |
+| all other R-ids | as round 3 | as round 3 (only the delivery lines moved into `_with_content`, with the same behavior) | as round 3 | met |
+
+Correctness of the H2 fix: `state()` builds a new `RecordEntry` and `Message` per inbox entry. Its content comes from `json.loads(json.dumps(content))`. Inbox content is always strict JSON with `str` keys, because it comes from `candidates` (`store.py:110-111, 159-161`) after the store's `allow_nan=False` dump and its key check (`store.py:150-153`). So the round trip reproduces the content exactly, and the copy shares no container. `replace` reuses only immutable scalars. A 700-level nested inbox entry still snapshots without `RecursionError` on 3.14.5 (probe item 10).
+
+Sharing audit requested by the operator. A probe with nested content (`{"a": {"b": [1, {"c": "orig"}]}}`) checked every path. None share mutable content:
+1. Snapshot vs. snapshot: two `state()` calls, with a nested change in one, leave the other unchanged, and so does a later `state()`. Each call does its own round trip (:124).
+2. Module input vs. another module's input in the same tick (nested change): isolated. Each inbox gets its own `json.loads` (:96).
+3. Module input vs. store: `record` and `candidates` are unchanged. The store holds only `content_json` strings (`store.py:40-46, 93-95`).
+4. Module write payload changed after `store.write`: `record` and later inbox deliveries are unchanged. The store serializes at `_accept` (`store.py:91`).
+5. Values returned by `Store.record` and `Store.candidates`, when changed: later `record`, `candidates` and inboxes are unchanged. `_decode` runs `json.loads` on every access (`store.py:106-111, 159-161`).
+6. Error and quarantine records: the controller builds a fresh dict per call (controller.py:136, 148), and the store serializes it. Changing the returned record does not change the next read.
+7. `Store.modules` and `Store.schemas`: `MappingProxyType` over frozen `ModuleRegistration`, `frozenset` values (`store.py:49-52, 97-103`). Nothing in them can be changed.
+8. Entries passed to a module (:104): the controller clears the inbox right after (:105) and keeps no other reference, so nothing the controller holds aliases them. (Snapshots are separate copies; see 1 and the H2 test.)
+Not a finding: a generator module that changes a payload it already yielded, before the generator finishes, has the changed value recorded (probe item 9). The spec requires this. The controller reads the whole return before it applies any write (spec.md:142-143). The payload object belongs to the module until the store serializes it, and nothing else holds it.
+
+### Findings
+| id | severity | confidence | file:line | R-id | problem | reproduction | suggested fix |
+|---|---|---|---|---|---|---|---|
+| R4-1 | minor | 85 | tests/test_workspace_controller.py:204-232 | R55 | The H2 test uses flat content `{"k": "v"}`, so it does not catch a shallow snapshot copy. A `state()` that copies only the top-level dict passes all 111 tests, but nested content would still be shared with the live inbox. The shipped code does a full JSON round trip, and the probe confirms it isolates nested content (audit item 1), so this is a gap in the tests, not a defect. | Mutant `shallow` (controller.py:124 → `RecordEntry(e.path, replace(e.message, content=dict(c) if dict else c))`): `PYTHONPATH=<copy> python -m pytest -q tests` → 111 passed. | Optional: use nested content (for example `{"k": {"n": ["v"]}}`) in the H2 test and change a nested value. Needs a test-writer task. |
+
+### Carried forward from round 3
+| id | severity | status | evidence |
+|---|---|---|---|
+| H2 | major | fixed | Mutant `revert` (controller.py:124-125 restored to `ModuleState(tuple(slot.inbox), ...)`) fails both `test_R55_H2_snapshot_content_is_not_shared_with_inbox[snapshot_to_inbox]` and `[inbox_to_snapshot]`, 2 failed / 109 passed. With the real code, all 111 pass. The test covers both directions the operator named: cap 1 with a waiting module, then a snapshot change (the module receives `{"k": "v"}`), and a module change after a snapshot (the earlier snapshot keeps `{"k": "v"}`). spec.md:103-104 now states the contract. Nested depth is not pinned by the test (R4-1). |
+| R1-4 | nit | open | `# noqa: BLE001` is still at controller.py:112,130. It is inert because ruff selects no BLE rules, and it loosens no check that runs. |
+| R3-1 | nit | not re-checked as open | The operator applied it to spec.md before round 4 (state.json history, 2026-12-23T07:00:00Z). It is not carried. |
+
+### What I did not check (and why)
+- Python 3.11: no 3.11 interpreter is installed locally. The new `state()` round trip and the deep-content probe ran only on 3.14.5. CI on the new commit covers 3.11 (H2 gate, step 6).
+- Coverage percentage: `coverage_cmd` is empty and `min_coverage_percent` is 0. Targeted mutants were used instead.
+- No scratch `git worktree`. Mutants ran on copies of `src/` in the scratchpad against the real `tests/`. The real `src/` and `tests/` were not modified.
+- `security_cmd` (pip_audit) audits dependencies only, and the diff adds none. The change adds no boundary (no endpoint, command, I/O, or untrusted input).
+- `qa-report.md` and `pr-body.md` predate this round. QA must rerun (H2 gate, step 6). They were not judged.
+- Test-line budget: T13's 31 test lines were accepted at the gate 2026-12-24T03:59:46Z, so the 2:1 ratio is not re-filed.
+
+## Evidence
+- `git hash-object` on `last_reviewed_files`: controller.py 816dfbdb… (was cd36cbe0…), tests/test_workspace_controller.py bdd229c6… (was 838d05dc…), `__init__.py` c0b344f1… and tests/test_workspace_store.py a230d185… unchanged. `git diff HEAD -- src tests docs/features/workspace-controller/{spec,tasks,decisions,state}*`.
+- Read: `src/positronic_mind/workspace/controller.py:1-178` (full); `src/positronic_mind/workspace/store.py:1-162` (full); `__init__.py`; `spec.md:14, 57, 100-104, 142-143, 374-384`; `prd.md:73`; `decisions.md` H2 gates; `tasks.md` T13/T14; `state.json`; `pipeline.json`; review-log round 3 and the finding ids from rounds 1-2.
+- Mutants (scratchpad `r4/<name>`), run as `PYTHONPATH=<copy> python -m pytest -q -p no:cacheprovider tests`: `revert` 2 failed (both H2 params); `shallow` 111 passed (R4-1).
+- Sharing probe `r4/audit.py`, run with `python -I`: exit 0. It printed True for snap_vs_snap_nested, module_vs_module_nested, module_vs_record, payload_after_write_vs_record, payload_after_write_vs_inbox, record_return_isolated, record_vs_inbox, error_quarantine_isolated and deep_state_ok. For generator_payload_value_recorded it printed `{'v': 'mutated-before-end'}`, which is spec-mandated (see audit note).
+- `bash docs/pipeline/enforcement/tree-hash.sh` → 1c4bdc69928ed4ae880f7b408a4e96ff9b9c66c2, exit 0. `git stash create` → 3df3c074…, exit 0.
+- Looked for and not found: deleted or weakened tests (the test file diff only adds lines); CI, pyproject or lint config edits (`git diff main --stat -- .github pyproject.toml` empty); QA scratch test files; `copy.deepcopy` in controller.py; behavior changes outside `state()` and the `_with_content` extraction.

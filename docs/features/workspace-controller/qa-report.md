@@ -1,46 +1,60 @@
-# QA report: workspace-controller (2026-12-23, commit abfe02e plus uncommitted working tree)
+# QA report: workspace-controller (2026-12-23, commit f932b30 plus uncommitted round-4 working tree)
 QA: PASS
-Tree: 454843f1c9f556cc067629bdd3bd9684a62cd86b
+Tree: 1c4bdc69928ed4ae880f7b408a4e96ff9b9c66c2
 
-Rerun on the branch approved in review round 3 (`review-log.md`, `VERDICT: APPROVE`, same Tree). Driven through the public surface (`Store` plus `Controller.register/tick/state`) by scratch scripts in the session scratchpad (outside the repo, deleted from consideration; nothing added to the repo). No UI or API exists, so browser checks do not apply.
+Surface: this is a Phase 0 in-process library with no CLI, API or UI (AGENTS.md "No entry point yet"), so the public surface is `positronic_mind.workspace` (`Controller`, `Store`). Every row was driven through that import surface by a scratch script outside the repo. No browser applies. The review-log round 4 Tree matches the tree checked here.
 
 | R-id | criterion | steps | expected | observed | result |
 |---|---|---|---|---|---|
-| R5, R25 | highest raw wins, wins once | post 0.4, 0.9, 0.2; tick twice | tick 1 delivers 0.9; tick 2 delivers 0.4; record keeps all 3 | inbox batches [[0.9],[0.4]]; 3 in record | pass |
-| R6 | quarantined module still receives | quarantine_after=1, failing module a, b, c | a quarantined, still gets delivery | a quarantined with 1 inbox message; c (other path) held 2 | pass |
-| R7 | cap | 8 modules, default cap | 3 execute | 3 | pass |
-| R8 | rank, unsubscribed not selected | cap 2, A/B/C hold 0.5/0.8/0.3 on p, U subscribes elsewhere | 2 execute; U never | A,B ran; U not (weak: A,B,C tie on inbox contents, so ranking by distinct aged values is covered by the unit suite only) | pass |
-| R10, R11, R20, R36, R56 | constructor validation and defaults | cap 0; age -0.1, inf, nan; quarantine -1; inbox -1; omit all | rejected; defaults 3, 0.1, 3, 64 | all RejectionError; defaults match | pass |
-| R13 | starvation bound | low 0.1 message held, fresh 1.0 on p every tick; (cap,aw,n) = (1,.1,3), (1,.25,3), (3,.1,6), (3,.1,8), (2,.5,5) | runs by ceil(1/aw)+ceil((n-1)/cap) (+1) | ticks 11, 6, 10, 11, 4 vs bounds 13, 7, 13, 14, 5 | pass |
-| R14, R26 | aging, no-candidate tick | cap 1, 3 modules, tick with candidate then without | unselected gain 1 each tick; nothing delivered on empty tick | ticks_unread [0,1,1] then [0,0,2]; inboxes unchanged by empty tick | pass |
-| R17, R19, R57 | failure record, quarantine record, unprintable | ValueError("bad") x3; exception whose `__str__` raises | exact error content, conf 1.0, sal 0.0; quarantine content `consecutive_failures` 3; `"<unprintable>"` | exact matches; 1 quarantine event; message `<unprintable>` | pass |
-| R18 | consecutive only | fail,fail,ok,fail,fail then fail | not quarantined after 2; quarantined on 3rd consecutive | as expected | pass |
-| R20 | quarantine_after=0 | always-failing module, 20 ticks | never quarantined, no event | 0 events, selectable | pass |
-| R21 | re-registration | quarantine, 5 idle ticks, re-register | stays out; then selectable, failures 0 | as expected, ran next tick | pass |
-| R23 | selection tie | equal clock, cap 1, a then b | earlier-registered runs | a | pass |
-| R30 | determinism | identical 15-tick run twice with failing module | identical `repr(record)` | equal | pass |
-| R35, R36 | inbox bound; unbounded | max_inbox 2, non-executing module, 3 winners (p, o, o); max_inbox 0 with 200 | oldest dropped; record keeps all; 200 held | inbox [0.8,0.7], 3 in record; 200 held | pass |
-| R52, R53 | return handling | two valid writes then rejected path then valid; None, "ab", `[("p",POST)]` returns | stop at rejection, earlier writes stay; malformed return recorded, none applied | 2 writes kept, 3rd not applied, RejectionError recorded; TypeError, ValueError, ValueError recorded | pass |
-| R54 | candidate timing | module writes 1.0 in tick 1 | not a tick-1 candidate | record order old, new; only index 0 won in tick 1 | pass |
-| R55 | copies | first module mutates delivered content | second sees original | {'k': 1} | pass |
-| R27, R28, R29, R34 | gates | pytest, ruff, mypy, pyproject, imports | green; no deps | 109 passed; ruff and mypy clean; `dependencies = []`; only stdlib and store imports | pass |
-| R31, R32 | single thread, no instance data | grep controller.py; git status | no thread/async/files | none; status shows only source, tests, docs | pass |
-| R12, R33 | disabling values | age_weight 0 in R8 run; quarantine_after 0, max_inbox 0 runs | guards off | behaved as raw ranking; no quarantine; unbounded | pass |
+| R5 | highest raw salience wins | post 0.2, 0.9, 0.4; tick | 0.9 delivered | all three modules receive the 0.9 message | pass |
+| R6 | delivery to every module, quarantined included | quarantine_after=1, module raises, then new winner | quarantined inbox holds winner | holds 1 message | pass |
+| R7 | at most cap execute | 8 modules, cap 3 | exactly 3 | 3 ran, in registration order | pass |
+| R8 | rank by aged salience; unsubscribed input not unread | modules subscribed only to an unrelated path | not selected | only the subscriber ran | pass |
+| R9 | aged key only for selection | covered by R13 simulation (key not observable from public API) | aged module eventually runs | runs at tick 10 for age_weight 0.1 | pass |
+| R10, R11, R20, R36, R56 | constructor validation and defaults | cap 0, age_weight -0.1/inf/nan, quarantine_after -1, max_inbox -1 | `RejectionError`; defaults 3, 0.1, 3, 64 | all rejected; defaults match | pass |
+| R12 | age_weight 0.0 is unaged | one 0.1 module vs fresh 1.0 competitors, 100 ticks | never runs | never ran | pass |
+| R13 | starvation bound | (0.1, cap 1, n 3), (0.25, cap 1, n 4), (0.1, cap 3, n 6) | within ceil(1/aw)+ceil((n-1)/cap)+1 | ran after 10, 6 and 0 ticks; bounds 13, 8, 13 | pass |
+| R14 | exec drains and resets; waiter gains one | two modules, cap 1 | A: 0 and empty; B: 1 and 1 message | matches | pass |
+| R17 | failure recorded, tick continues | middle of 3 raises `ValueError("bad")` | `workspace/error` content, conf 1.0, sal 0.0; 3rd runs | exact content; third ran | pass |
+| R17 | malformed return | module returns `5` | error recorded, count 1 | recorded, count 1 | pass |
+| R18 | consecutive only | fail, fail, ok, fail, fail, fail (threshold 3) | quarantined only after the last | quarantined only then, 1 quarantine message | pass |
+| R19 | quarantine record | threshold 1 | content `{module, consecutive_failures}`, conf 1.0, sal 0.0 | exact | pass |
+| R20 | quarantine_after=0 disables | module raises 30 times | never quarantined, 30 errors, 0 quarantine messages | matches | pass |
+| R21 | re-registration | 20 ticks quarantined, then re-register | not selected, then selectable with failures 0; re-register to unmatched subscription keeps inbox, ticks_unread 0 | matches | pass |
+| R22 (store, delivery) | reserved paths never delivered | inspect inboxes after failures | none | none | pass |
+| R23 | tie-breaks | equal salience, earlier timestamp; equal keys, cap 1 | earlier message / earlier-registered module | matches | pass |
+| R25 | wins once | repeated ticks | not a candidate again; record keeps it | matches | pass |
+| R26 | tick with no candidate | unread input, no new write | module still executes; aging proceeds | executed | pass |
+| R30 | determinism | replay identical 20-write sequence twice | identical records | identical | pass |
+| R35 | bounded inbox | max_inbox 2, never-executing module, both cases | unsubscribed dropped first; else oldest subscribed; record keeps all | ids [2,4] and [3,4]; record has all | pass |
+| R36 | 0 is unbounded | 200 winners | 200 held | 200 | pass |
+| R52 | registration, callable args | `Store.modules`; module with two inbox messages | listed; tuple of `RecordEntry`, oldest first | matches | pass |
+| R53 | apply semantics | two valid; valid, undeclared, valid; raise; generator that raises; 2-tuple | source is module; stops at first rejection (1 applied, error, count 1); none applied otherwise | matches | pass |
+| R54 | writes compete next tick | module writes 1.0 during tick 1 | old wins tick 1, new wins tick 2 | matches | pass |
+| R55 | copies | first module mutates content | second sees original | original | pass |
+| R57 | unprintable exception | `__str__` raises | message `"<unprintable>"`, tick returns | matches | pass |
+| R27, R28 | mypy strict, ruff | `python -m mypy`, `python -m ruff check src tests` | exit 0 | "Success: no issues found in 10 source files"; "All checks passed!" | pass |
+| R29, R31, R32 | stdlib only, no threads, no files | read `controller.py` imports (json, math, collections.abc, dataclasses); `git status --short` | none | only json/math/stdlib; no new files | pass |
+| R33 | ablation values | age_weight 0.0, quarantine_after 0, max_inbox 0 exercised above | guards disabled | each behaved as disabled | pass |
+| R34 | suite passes | `python -m pytest -q` | exit 0 | 111 passed | pass |
+
+R15/R16/R24 and the other Store-owned requirements are out of scope here (store PRD).
 
 ### Defects
 None.
 
 ### Exploratory notes
-- Returns of None, a string, or a 2-tuple each recorded as a failure (TypeError or ValueError) and the tick completed.
-- A tick with no modules registered and none with candidates ran without error.
-- A module whose only subscribed message was consumed ends at `ticks_unread` 0.
-- My first scripted R5, R8 and R13 scenarios were wrong (a second tick legitimately delivers the next winner; the low message was never delivered under competition). They were fixed and rerun; results above are from the reruns.
-- Not tried: Python 3.11 specifically (review round 3 flagged this for CI); local interpreter used.
+- A module writing `workspace/error` is rejected and recorded as that module's failure (RejectionError).
+- Module returning non-JSON content (`object()`) or NaN salience: store rejects, recorded as module failure, tick completes.
+- `KeyboardInterrupt` in a module propagates out of `tick()` (only `Exception` is caught). Reasonable and not covered by the PRD.
+- A module that calls `controller.tick()` re-entrantly does not crash. R31 does not define re-entrancy. Observation only.
+- `register("engine", ...)` is rejected. `state("unknown")` raises `KeyError`. An empty tick with no modules is a no-op.
+- The R13 simulation does not cover the quarantine-then-re-register and max_inbox=1 alternating scenarios. The unit suite owns those. Nothing for Follow-ups.
 
 ### Environment
-Local Python venv, `PYTHONPATH=src python3 -I`, injected counter clock. Nothing else running. Tree hash after the run is unchanged and `git status --short` shows no scratch files from QA.
+macOS, venv at `.venv` (Python 3.14, per review-log; no 3.11 interpreter was available for this run). `pip install -e ".[dev]"` already in place. Nothing else needed to run. Scratch scripts `qa.py` and `ex.py` are in the session scratchpad, not the repo. `git status --short` shows no new files from QA.
 
 ## Evidence
-- Read: `prd.md` requirement table, `src/positronic_mind/workspace/controller.py:1-173`, `store.py:1-162`, `workspace/__init__.py`, `review-log.md` (round 3 verdict and Tree), previous `qa-report.md`.
-- Ran: scratch drivers (`qa.py` and `r13.py` in the scratchpad), exit 0 each, output quoted above; `python -m pytest -q` 109 passed; `python -m ruff check src tests` exit 0; `python -m mypy` exit 0; `bash docs/pipeline/enforcement/tree-hash.sh` gives 454843f1c9f556cc067629bdd3bd9684a62cd86b before and after.
-- Looked for and not found: threads, async, randomness, file writes in controller.py; new test files from QA in `git status --short`.
+- Read: `docs/features/workspace-controller/prd.md` (requirements and NFR tables), `review-log.md` (round 4 VERDICT: APPROVE, Tree 1c4bdc69...), `src/positronic_mind/workspace/controller.py:1-178`, `src/positronic_mind/workspace/__init__.py`, `src/positronic_mind/workspace/store.py` (symbol list).
+- Commands (exit 0): `python -m pytest -q` (111 passed); `python -m ruff check src tests`; `python -m mypy`; `python scratchpad/qa.py` (all PASS, `FAILS: []`; four rows needed script fixes, my scratch bugs, not product defects); `python scratchpad/ex.py`; `bash docs/pipeline/enforcement/tree-hash.sh` gives 1c4bdc69928ed4ae880f7b408a4e96ff9b9c66c2.
+- Looked for and not found: new `*_test.go` or other QA files in the repo; third-party imports in `controller.py`.

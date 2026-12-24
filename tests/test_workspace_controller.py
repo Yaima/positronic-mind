@@ -201,6 +201,37 @@ def test_R55_each_inbox_gets_its_own_copy() -> None:
     assert controller.state("feeder").inbox[0].message.content == {"k": "v"}
 
 
+@pytest.mark.parametrize("direction", ["snapshot_to_inbox", "inbox_to_snapshot"])
+def test_R55_H2_snapshot_content_is_not_shared_with_inbox(direction: str) -> None:
+    store = _store()
+    controller = Controller(store, max_modules_per_tick=1)
+    received: list[object] = []
+
+    def waiter(inbox: tuple[RecordEntry, ...]) -> Iterable[Write]:
+        content = inbox[0].message.content
+        assert isinstance(content, dict)
+        received.append(dict(content))
+        content["k"] = "changed by module"
+        return []
+
+    controller.register("feeder", lambda inbox: [], writes=[TASK], subscribes=[])
+    controller.register("first", lambda inbox: [], writes=[], subscribes=[TASK])
+    controller.register("waiter", waiter, writes=[], subscribes=[TASK])
+    store.write("feeder", TASK, POST, _payload(0.5, {"k": "v"}))
+    controller.tick()
+    snapshot = controller.state("waiter")
+    content = snapshot.inbox[0].message.content
+    assert received == [] and isinstance(content, dict)
+    if direction == "snapshot_to_inbox":
+        content["k"] = "changed in snapshot"
+
+    controller.tick()
+
+    assert received == [{"k": "v"}]
+    if direction == "inbox_to_snapshot":
+        assert snapshot.inbox[0].message.content == {"k": "v"}
+
+
 def _depth(content: object) -> int:
     depth = 0
     while isinstance(content, list):

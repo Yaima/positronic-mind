@@ -497,3 +497,45 @@ changes outside docs/features/. Run check-feature.sh workspace-controller --run 
 all doc edits, and report its exit code. Leave the commit to me.
 ```
 Interpretation: T11's tests stand untrimmed; the reviewed tree 454843f1 is final. QA reruns on it, then pr-body.md is updated, then check-feature.sh runs last. Nothing outside docs/features/ changes.
+
+## Gate: pr, post-PR defect H2 (2026-12-23T22:09:56Z, by Yaima Valdivia)
+Question: none; operator-reported defect on PR 4 (found by Copilot's review, reproduced on the real code).
+Answer (verbatim):
+```
+PR 4 is open and CI passes on 3.11, but fix one more bug before merge. Copilot's review found
+it, and it was reproduced on the real code. Call it H2. Record this answer in decisions.md.
+
+Bug: Controller.state() (controller.py:118-120) returns tuple(slot.inbox), so the snapshot
+shares its message content with the live inbox. Changing
+state("w").inbox[0].message.content changes what module w receives on its next run, and a
+module changing its input rewrites snapshots taken earlier. spec.md:103 says a snapshot
+can't be mutated. The store's record is not affected.
+
+1. Move the stage back from pr. Add tasks for H2: test first, then the fix.
+2. Test-writer: add tests that fail on the current code, for both directions:
+   - with a cap of 1 and a module left waiting, change the content of its snapshot, then
+     tick: the module receives the original content.
+   - take a snapshot, then let the module change its input when it runs: the earlier
+     snapshot is unchanged.
+3. Implementer: in state(), copy each entry's content with a JSON round trip, as the H1 fix
+   does. Don't use copy.deepcopy. If a small shared helper is cleaner, use it, but keep one
+   json.dumps per tick for delivery. Change nothing else.
+4. Correct spec.md:103: each snapshot has its own copy of the content, so changing it never
+   affects the controller or another snapshot. Merge or fix nothing else there. Re-pin.
+5. I authorize review round 4 for this feature only: set max_review_rounds to 4 in this
+   feature's state.json. Don't change pipeline.json. Give the reviewer H2 as an open finding.
+   Ask it to also check for any other place where mutable content is shared between the
+   store, inboxes, snapshots and modules.
+6. Rerun QA. Update pr-body.md with H2, the round 4 result, the new tree hash, and that CI
+   passed on Python 3.11 for commit f932b30; the new commit needs its own CI run.
+7. Run check-feature.sh workspace-controller --run last, after all doc edits, and report its
+   exit code. Leave the commit and push to me.
+
+If round 4 finds a blocker or major, stop and ask me.
+```
+Interpretation: finding H2 (major, R55 and spec's snapshot contract). Stage returns to `implement` for T13 (tests, both directions) and T14 (fix in `state()`). `max_review_rounds` is 4 for this feature only (state.json); pipeline.json unchanged. A blocker or major in round 4 stops for the operator.
+
+## Gate: implement, T13 test budget (2026-12-24T03:59:46Z, by Yaima Valdivia)
+Question: T13 adds 31 test lines against a few source lines expected in T14, over the 2:1 budget in docs/pipeline/roles/test-writer.md:22. Accept T13's test lines as written, so the implementer can start T14?
+Answer (verbatim): "Accept T13 as written, continue with T14"
+Interpretation: T13's tests stand as written; T14 runs next.

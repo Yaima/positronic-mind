@@ -109,10 +109,18 @@ Totals: tests 415, source 275, overall 1.51.
   - Fails before T12 on H1 (RecursionError out of `tick()`). R1-2 and R1-3 may pass against current code; they close coverage gaps.
 - [x] T12 (R55, R6) replace `copy.deepcopy(winner)` with a per-inbox JSON round trip of the content (`json.dumps` once per tick, `json.loads` per inbox) — files: src/positronic_mind/workspace/controller.py
 
+## Post-PR fix (H2, decisions.md gate 2026-12-23T22:09:56Z)
+
+- [x] T13 (R55) tests for H2, both directions, failing on the current code — files: tests/test_workspace_controller.py
+  - Snapshot to inbox: with `max_modules_per_tick = 1` and a module left waiting, change the content of its `state()` snapshot, then tick; the module receives the original content.
+  - Inbox to snapshot: take a snapshot, then let the module change its input when it runs; the earlier snapshot is unchanged.
+- [x] T14 (R55) in `Controller.state()`, give each snapshot entry its own content via a JSON round trip, as the H1 fix does; no `copy.deepcopy`; a small shared helper is allowed, but delivery keeps one `json.dumps` per tick; nothing else changes — files: src/positronic_mind/workspace/controller.py
+
 ## Follow-ups (minors/nits from review, deferred defects)
 
 - R1-2 (minor, R35; moved to T11): add an inbox-bound case with two unsubscribed messages in a full inbox and assert the older one is dropped (review-log round 1).
 - R1-3 (minor, R23; moved to T11): add a selection case where a module's two equal-salience unread messages have different timestamps and the tie against a second module turns on the earlier one (review-log round 1).
+- R4-1 (minor, R55; review round 4): the H2 test uses flat content (`{"k": "v"}`), so a `state()` that copied only the top-level dict would pass; add a nested-content case to the H2 test. The shipped code copies the full content.
 - R1-4 (nit, R28): reviewer judged `# noqa: BLE001` at controller.py:106,123 inert; ruff run with the repo's settings on a noqa-free copy flags BLE001, so the comments are kept pending a decision.
 
 ## Test disputes
