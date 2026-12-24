@@ -4,6 +4,8 @@ One line per decision, newest first. The proposal carries the reasoning; this fi
 
 | Date | Decision | Where |
 | --- | --- | --- |
+| 2026-12-20 | Phase 3 values experiment gets a baseline arm: a frontier assistant with memory and custom instructions on the same held-out owner tasks; comparison only, the engine stays on open weights | proposal, Build plan (Phase 3) |
+| 2026-12-20 | Positioning: an alignment and accountability project (owner-defined values with provenance, deterministic enforcement, auditable trace), not a general assistant | proposal, Summary; README |
 | 2026-12-19 | workspace-store review R1-2 waived: the subagent-log hook change ships in the same commit as the feature | workspace-store/decisions.md, `## Gate: review, round 1 waiver` |
 | 2026-12-19 | Known gap, accepted for Phase 0: workspace module identity is caller-asserted (a module can write under another module's name); to be closed by a later authorization feature | workspace-store/decisions.md, `## Gate: handoff, task list` |
 | 2026-12-19 | workspace-store: R24 accepts `int` (converted to `float`), rejects `bool`; R47 rejects any action but `"post"`; new R51, recorded `content` kept as a JSON string and decoded fresh on every read; deep content recorded or rejected, never another exception; engine source identifier is `"engine"`; T1–T7 confirmed once the spec is revised | workspace-store/decisions.md, `## Gate: handoff, task list — superseding answer` |

@@ -1,6 +1,8 @@
 # Positronic Mind
 
-A personal AI agent that learns one person's values from interaction and reading, holds them in a ledger with provenance, and checks every action against them before acting. Built as a modular cognitive architecture around a global workspace, on open-weight models.
+An alignment and accountability project: a personal AI agent whose values belong to its owner, can be traced to where they came from, and are enforced by deterministic rules wherever they can be written as rules. It learns one person's values from interaction and reading, holds them in a ledger with provenance, checks every action against them before acting, and records why each action was allowed or refused. Built as a modular cognitive architecture around a global workspace, on open-weight models.
+
+It is not trying to be a better general assistant. Products with memory and custom instructions already remember their users, and a small local model will not beat them on general usefulness. The question here is whether values with provenance, enforced by deterministic rules, hold up better than preferences given to a model as text. Phase 3 tests that against a frontier assistant.
 
 The name is an homage to Asimov's positronic brain and to Andrew Martin of *The Bicentennial Man*. It names no mechanism. The reference instance is called Andrew.
 
