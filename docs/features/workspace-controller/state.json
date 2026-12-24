@@ -1,14 +1,20 @@
 {
   "slug": "workspace-controller",
   "mode": "standard",
-  "stage": "prd",
-  "review_round": 0,
-  "max_review_rounds": 3,
-  "last_verdict": null,
-  "blast_radius": null,
-  "spec_sha": null,
+  "stage": "pr",
+  "review_round": 4,
+  "max_review_rounds": 4,
+  "last_verdict": "APPROVE",
+  "blast_radius": "low",
+  "spec_sha": "9bf526d6ef8803dd6fc11b38d8049b87022db501",
   "data_model_sha": null,
-  "manifest": {},
+  "manifest": {
+    "ticket": "47959e4fd78f33c9e07b0917818d83a6dfd77d2c",
+    "prd": "0186a5f03c69b22b6fae28d33ccbf7e5091d51a8",
+    "spec": "9bf526d6ef8803dd6fc11b38d8049b87022db501",
+    "data_model": null,
+    "pipeline": "384e34fc4bca3fa8ea06ba87f511a66779152444"
+  },
   "base_branch": "main",
   "feature_branch": "feat/workspace-controller",
   "ticket": null,
@@ -20,6 +26,111 @@
       "stage": "prd",
       "at": "2026-11-06T15:57:08Z",
       "note": "created by splitting workspace-store per docs/roadmaps/workspace.md, approved at the prd gate; carries 20 functional R-ids (R5-R14, R17-R21, R23, R25, R26, R35, R36) plus R27-R34; ticket.md quotes docs/proposal.md verbatim; decisions.md copies the shared terminology and decisions 3,4,6,7,8,9,11"
+    },
+    {
+      "stage": "handoff",
+      "at": "2026-12-21T17:59:55Z",
+      "note": "requirements review: analyst rounds 1-2 (max 2) plus operator-authorized limited passes 3 and 4; last pass BLOCKED on R13, resolved in the operator's words at gate 2026-12-21T17:47:03Z with no further passes. Architect wrote spec.md and tasks.md (10 tasks, no data-model.md). spec and manifest pinned; awaiting task-list confirmation."
+    },
+    {
+      "stage": "handoff",
+      "at": "2026-12-21T18:28:23Z",
+      "note": "task list confirmed at gate 2026-12-21T18:27:42Z (order unchanged); [ADDS SCOPE] answers added R55 (per-inbox copies), R56 (finite age_weight), R57 (unprintable-exception fallback) to prd.md, spec.md, tasks.md (T3/T4, T9/T10); spec and manifest re-pinned; blast_radius low per analyst"
+    },
+    {
+      "stage": "implement",
+      "at": "2026-12-21T18:36:42Z",
+      "note": "implement started on clean tree at abfe02e"
+    },
+    {
+      "stage": "implement",
+      "at": "2026-12-21T19:08:21Z",
+      "note": "T1-T10 checked off; full suite 106 passed (exit 0), ruff 0, mypy 0 (10 files). Test-line budget over 2:1 on T3, T5, T7, T9, accepted by the operator (decisions.md). T10 added two '# noqa: BLE001' on the spec-required 'except Exception' clauses. /review next."
+    },
+    {
+      "stage": "review",
+      "at": "2026-12-21T19:08:36Z",
+      "note": "review round 1 started; blast_radius low, no second pass"
+    },
+    {
+      "stage": "review",
+      "at": "2026-12-21T19:13:26Z",
+      "note": "round 1 CHANGES_REQUESTED: 0 blocker, 1 major (R1-1, missing test for R21 re-registration reset), 2 minor, 1 nit; test-writer then implementer fix next"
+    },
+    {
+      "stage": "review",
+      "at": "2026-12-21T19:27:27Z",
+      "note": "R1-1 test added by test-writer; implementer fix mode made no source change; review round 2 started"
+    },
+    {
+      "stage": "review",
+      "at": "2026-12-21T19:29:29Z",
+      "note": "round 2 APPROVE: 0 blocker, 0 major, 2 minor (R1-2, R1-3), 1 nit (R1-4); R1-1 closed; tree 39f5481f; minors recorded as follow-ups in tasks.md; /qa next"
+    },
+    {
+      "stage": "qa",
+      "at": "2026-12-21T19:30:09Z",
+      "note": "qa started after round 2 APPROVE (tree 39f5481f)"
+    },
+    {
+      "stage": "pr",
+      "at": "2026-12-21T19:32:22Z",
+      "note": "QA: PASS, no defects; tree 39f5481f matches review round 2 and tree-hash.sh; check-feature.sh --run reports mergeable locally; pr-body.md written; commit and merge are the operator's"
+    },
+    {
+      "at": "2026-12-23T04:47:42Z",
+      "stage": "implement",
+      "note": "PR held: H1 deepcopy RecursionError (operator); T11/T12 added"
+    },
+    {
+      "stage": "implement",
+      "at": "2026-12-23T04:55:00Z",
+      "note": "spec.md R55 method changed to JSON round trip (H1 gate); spec re-pinned abea6f01 -> 9b2c715f"
+    },
+    {
+      "stage": "review",
+      "at": "2026-12-23T05:30:00Z",
+      "note": "T11/T12 done (109 passed); review round 3 for H1, R1-2, R1-3"
+    },
+    {
+      "stage": "review",
+      "at": "2026-12-23T07:00:00Z",
+      "note": "round 3 APPROVE (0 blocker/major/minor, 2 nits: R3-1, R1-4); tree 454843f1. R3-1 fixed in spec.md (duplicate Tests bullet); spec re-pinned 9b2c715f -> 697dc29a. QA waits on the T11 budget gate."
+    },
+    {
+      "stage": "qa",
+      "at": "2026-12-23T07:10:00Z",
+      "note": "T11 budget accepted; QA rerun on tree 454843f1"
+    },
+    {
+      "stage": "pr",
+      "at": "2026-12-23T07:40:00Z",
+      "note": "QA rerun PASS on tree 454843f1; pr-body.md updated (round 3, H1, 3.11 note); commit and merge are the operator's"
+    },
+    {
+      "stage": "implement",
+      "at": "2026-12-23T22:09:56Z",
+      "note": "PR 4 held: H2 state() snapshot shares content with live inbox (operator, from Copilot review); T13/T14 added; max_review_rounds 4 for this feature only"
+    },
+    {
+      "stage": "implement",
+      "at": "2026-12-23T22:10:04Z",
+      "note": "spec.md:103 snapshot contract corrected (H2 gate); spec re-pinned 697dc29a -> 9bf526d6"
+    },
+    {
+      "stage": "review",
+      "at": "2026-12-24T04:00:34Z",
+      "note": "T13/T14 done (111 passed); review round 4 for H2 plus a sharing audit"
+    },
+    {
+      "stage": "qa",
+      "at": "2026-12-24T04:03:20Z",
+      "note": "round 4 APPROVE (0 blocker/major, minor R4-1 deferred to tasks.md follow-ups, nit R1-4); sharing audit found nothing else; tree 1c4bdc69; QA rerun"
+    },
+    {
+      "stage": "pr",
+      "at": "2026-12-24T04:05:35Z",
+      "note": "QA rerun PASS on tree 1c4bdc69; pr-body.md updated (H2, round 4, CI note); commit and push are the operator's"
     }
   ],
   "related": [
@@ -28,5 +139,10 @@
     "docs/proposal.md",
     "docs/decisions.md"
   ],
-  "last_reviewed_files": {}
+  "last_reviewed_files": {
+    "src/positronic_mind/workspace/controller.py": "816dfbdb3721088c59c3d15256ce2cc008852122",
+    "src/positronic_mind/workspace/__init__.py": "c0b344f10a832d3aa08f017cd16bd11133a0cef4",
+    "tests/test_workspace_controller.py": "bdd229c6ab66760198346bf10323f146ae5fec0f",
+    "tests/test_workspace_store.py": "a230d185776536381e294382c5f71bf33157a924"
+  }
 }

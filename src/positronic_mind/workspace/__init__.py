@@ -1,5 +1,6 @@
 """workspace package. See docs/proposal.md."""
 
+from positronic_mind.workspace.controller import Controller, Module, ModuleState, Write
 from positronic_mind.workspace.store import (
     ENGINE_SOURCE,
     ERROR_PATH,
@@ -21,9 +22,13 @@ __all__ = [
     "QUARANTINE_PATH",
     "RESERVED_PATHS",
     "Clock",
+    "Controller",
     "Message",
+    "Module",
     "ModuleRegistration",
+    "ModuleState",
     "RecordEntry",
     "RejectionError",
     "Store",
+    "Write",
 ]
