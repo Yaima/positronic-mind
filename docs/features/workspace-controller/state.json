@@ -1,7 +1,7 @@
 {
   "slug": "workspace-controller",
   "mode": "standard",
-  "stage": "pr",
+  "stage": "done",
   "review_round": 4,
   "max_review_rounds": 4,
   "last_verdict": "APPROVE",
@@ -131,6 +131,11 @@
       "stage": "pr",
       "at": "2026-12-24T04:05:35Z",
       "note": "QA rerun PASS on tree 1c4bdc69; pr-body.md updated (H2, round 4, CI note); commit and push are the operator's"
+    },
+    {
+      "stage": "done",
+      "at": "2026-12-24T04:18:54Z",
+      "note": "PR 4 merged 2026-12-24T04:10:39Z (6efae35). Retro pending: /retro must be typed by the operator"
     }
   ],
   "related": [

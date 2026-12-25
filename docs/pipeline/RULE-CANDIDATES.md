@@ -1,4 +1,1 @@
 # Rule candidates
-
-- 2026-12-19 workspace-store R1-2: a protected-config hook edit sitting uncommitted in the working tree was swept into the feature diff and had to be waived by the operator → candidate: rules/git.md "Before /implement starts, the working tree holds no uncommitted changes outside the feature; commit or stash unrelated edits (especially protected config) first, so review sees only the feature."
-- 2026-12-19 workspace-store review round 1: the code-reviewer staged 16 files with a hand-run `git add -A` because tree-hash.sh exits 1 when its `:(exclude)` pathspecs name gitignored files (agent-runs.log) → candidate: enforcement/tree-hash.sh (protected) "use a temporary index (GIT_INDEX_FILE) and drop excludes for gitignored paths", and roles/code-reviewer "never modify the real git index."
