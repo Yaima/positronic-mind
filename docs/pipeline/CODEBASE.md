@@ -92,9 +92,9 @@ No executable entry point: no `[project.scripts]` in `pyproject.toml`, no `__mai
 | One exception type per layer for every rejection | `src/positronic_mind/workspace/store.py:20` (`RejectionError`) |
 | Low-level errors converted at the boundary, `raise ... from` | `store.py:151-155` |
 | Injected clock, default system time | `store.py:10`, `store.py:56` |
-| Frozen, slotted dataclasses for values | `store.py:24-52` |
+| Frozen, slotted dataclasses for values. Frozen is shallow: `Message.content` is `object` (any strict-JSON value, mutable), so a frozen `RecordEntry` does not protect its content | `store.py:24-30` |
 | `Final` module constants | `store.py:12-17` |
-| Read views return copies/immutable mappings | `store.py:98-111` |
+| Content that is handed out is isolated by a JSON round trip: the store keeps `content_json` and decodes on every read. New code that hands out content it holds copies it the same way (`json.loads(json.dumps(...))`), never `copy.deepcopy` (RecursionError near 500 nesting levels on content the store accepts; H1) | `store.py:39-46,104-111`; `controller.py:38-40` |
 | Validation in module-level private functions | `store.py:114-157` |
 | Module docstring on every file | `store.py:1` |
 | Explicit annotations (mypy strict) | `pyproject.toml:27` |
