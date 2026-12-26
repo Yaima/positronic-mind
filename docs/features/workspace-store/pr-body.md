@@ -49,5 +49,3 @@ The global workspace store (`src/positronic_mind/workspace/store.py`): a typed, 
 - Known gap (accepted for Phase 0): module identity is caller-asserted (see `decisions.md`, handoff task-list gate).
 - Tests ran locally on Python 3.14.5 and in CI on 3.11 (54 passed in both); there is no CI matrix yet.
 - Migrations: no
-
-🤖 Generated with [Claude Code](https://claude.com/claude-code)
